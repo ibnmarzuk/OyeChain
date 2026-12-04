@@ -24,7 +24,7 @@ async function Pay({ searchParams }: { searchParams: PageProps<"/pay">["searchPa
     <>
       <PaymentSummary req={req} />
       <div className="border-t border-neutral-800">
-        <PayFlow d={raw} ngn={req.ngn} />
+        <PayFlow d={raw} ngn={req.ngn} usdc={req.usdc} />
       </div>
     </>
   );

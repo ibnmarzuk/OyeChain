@@ -3,10 +3,11 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
 import { useCallback, useEffect, useState } from "react";
-import { usePaymentStatus } from "@/components/usePaymentStatus";
+import { usePaymentStatus, type Submitted } from "@/components/usePaymentStatus";
 import { WalletButton } from "@/components/WalletButton";
 import type { WalletToken } from "@/app/api/wallet/[address]/tokens/route";
 import { formatNaira } from "@/lib/format";
+import { USDC_MINT } from "@/lib/solana/constants";
 
 type Quote = {
   inputSymbol: string;
@@ -36,7 +37,7 @@ function bytesToB64(bytes: Uint8Array) {
   return btoa(s);
 }
 
-export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
+export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string }) {
   const { publicKey, signTransaction } = useWallet();
   const [loaded, setLoaded] = useState<{
     owner: string;
@@ -45,11 +46,13 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
   } | null>(null);
   const [selected, setSelected] = useState<WalletToken | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [tx, setTx] = useState<{ b64: string; at: number } | null>(null);
+  const [tx, setTx] = useState<{ b64: string; at: number; quote: Quote } | null>(null);
   const [step, setStep] = useState<Step>("pick");
   const [error, setError] = useState<string | null>(null);
-  const [signature, setSignature] = useState<string | null>(null);
-  const status = usePaymentStatus(d, true, step === "sent" ? 2000 : 5000);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<Submitted | null>(null);
+  const status = usePaymentStatus(d, submitted, step === "sent" ? 2000 : 5000);
+  const signature = submitted?.signature ?? null;
 
   const owner = publicKey?.toBase58();
   const current = loaded && loaded.owner === owner ? loaded : null;
@@ -85,7 +88,7 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't prepare the payment");
       setQuote(data.quote);
-      const fresh = { b64: data.transaction as string, at: Date.now() };
+      const fresh = { b64: data.transaction as string, at: Date.now(), quote: data.quote as Quote };
       setTx(fresh);
       return fresh;
     },
@@ -106,13 +109,26 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
   }
 
   async function pay() {
-    if (!selected || !signTransaction) return;
+    if (!selected || !signTransaction || !quote) return;
     setStep("signing");
     setError(null);
+    setNotice(null);
     try {
-      const fresh = tx && Date.now() - tx.at < QUOTE_TTL_MS ? tx : await prepare(selected);
-      if (!fresh) throw new Error("Couldn't prepare the payment");
-      const signed = await signTransaction(VersionedTransaction.deserialize(b64ToBytes(fresh.b64)));
+      let fresh = tx;
+      if (!fresh || Date.now() - fresh.at >= QUOTE_TTL_MS) {
+        const approvedIn = BigInt(quote.inAmount);
+        const rebuilt = await prepare(selected);
+        if (!rebuilt) throw new Error("Couldn't prepare the payment");
+        // Never ask the wallet to sign for more than the customer reviewed.
+        if (BigInt(rebuilt.quote.inAmount) > approvedIn) {
+          setNotice("The price moved, so the amount changed. Check it and tap Pay again.");
+          setStep("review");
+          return;
+        }
+        fresh = rebuilt;
+      }
+      const unsigned = VersionedTransaction.deserialize(b64ToBytes(fresh.b64));
+      const signed = await signTransaction(unsigned);
       const res = await fetch("/api/pay/submit", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -120,7 +136,7 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Payment failed");
-      setSignature(data.signature);
+      setSubmitted({ signature: data.signature, blockhash: unsigned.message.recentBlockhash });
       setStep("sent");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Payment failed";
@@ -157,6 +173,28 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
           most tokens you hold.
         </p>
         <WalletButton />
+      </div>
+    );
+  }
+
+  if (step === "sent" && (status.status === "failed" || status.status === "expired")) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
+        <p className="font-medium text-red-400">
+          {status.status === "failed"
+            ? "The payment didn't go through. Nothing was taken except a small network fee."
+            : "The payment expired before it reached the network. Nothing was taken."}
+        </p>
+        <button
+          onClick={() => {
+            setSubmitted(null);
+            setTx(null);
+            if (selected) choose(selected);
+          }}
+          className="rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500"
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -241,6 +279,7 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
             </button>
           </>
         )}
+        {notice && <p className="text-sm text-amber-400">{notice}</p>}
         {error && <p className="text-sm text-red-400">{error}</p>}
       </div>
     );
@@ -262,8 +301,12 @@ export function PayFlow({ d, ngn }: { d: string; ngn: number }) {
       )}
       <ul className="flex flex-col divide-y divide-neutral-900">
         {tokens?.map((t) => {
-          const enough = t.valueNgn != null && t.valueNgn >= ngn * 1.01;
-          const disabled = t.valueNgn == null || !enough;
+          // USDC needs no swap, so compare exact amounts; swaps need ~1% headroom.
+          const enough =
+            t.mint === USDC_MINT
+              ? BigInt(t.amount) >= BigInt(usdc)
+              : t.valueNgn != null && t.valueNgn >= ngn * 1.01;
+          const disabled = !enough;
           return (
             <li key={t.mint}>
               <button

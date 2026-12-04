@@ -44,7 +44,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/wallet/[address
     for (const { account } of [...classic.value, ...t22.value]) {
       const info = account.data.parsed.info;
       const amount = BigInt(info.tokenAmount.amount as string);
-      if (amount === 0n) continue;
+      // Wrapped SOL accounts are skipped: payments spend native SOL, and
+      // showing them merged would overstate what can be spent.
+      if (amount === 0n || info.mint === WSOL_MINT) continue;
       const prev = balances.get(info.mint)?.amount ?? 0n;
       balances.set(info.mint, { amount: prev + amount, decimals: info.tokenAmount.decimals });
     }

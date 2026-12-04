@@ -2,7 +2,7 @@
 
 import { useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePaymentStatus, type Submitted } from "@/components/usePaymentStatus";
 import { WalletButton } from "@/components/WalletButton";
 import type { WalletToken } from "@/app/api/wallet/[address]/tokens/route";
@@ -53,6 +53,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
   const [notice, setNotice] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
   const [check, setCheck] = useState<{ mint: string; check: TokenCheck | null } | null>(null);
+  const selectedMint = useRef<string | null>(null);
   const status = usePaymentStatus(d, submitted, step === "sent" ? 2000 : 5000);
   const signature = submitted?.signature ?? null;
 
@@ -99,6 +100,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
 
   async function choose(token: WalletToken) {
     setSelected(token);
+    selectedMint.current = token.mint;
     setQuote(null);
     setStep("quoting");
     if (check?.mint !== token.mint) {
@@ -106,7 +108,12 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
       // Runs alongside the quote; a failed check just isn't shown.
       fetch(`/api/token-check/${token.mint}?d=${d}`)
         .then((r) => (r.ok ? r.json() : null))
-        .then((data) => setCheck({ mint: token.mint, check: data?.check ?? null }))
+        .then((data) => {
+          // Ignore a slow answer for a token the customer has since swapped out.
+          if (selectedMint.current === token.mint) {
+            setCheck({ mint: token.mint, check: data?.check ?? null });
+          }
+        })
         .catch(() => {});
     }
     try {

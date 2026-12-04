@@ -2,7 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import { jsonError } from "@/lib/api";
 import { getNgnPerUsd, getSolanaTokens, getTokenSafety } from "@/lib/coingecko";
 import { tryDecodeRequest } from "@/lib/payment-link";
-import { IS_DEVNET, USDC_MINT } from "@/lib/solana/constants";
+import { IS_DEVNET, USDC_DECIMALS, USDC_MINT } from "@/lib/solana/constants";
 import { checkToken } from "@/lib/token-check";
 
 // Plain-language check of the token a customer is about to pay with, from
@@ -32,7 +32,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/token-check/
     ]);
     const check = checkToken({
       symbol: token?.symbol ?? `${mint.slice(0, 4)}…`,
-      paymentUsd: req.ngn / ngnPerUsd,
+      // Size by the USDC amount locked into the link, which is what gets swapped.
+      paymentUsd: Number(req.usdc) / 10 ** USDC_DECIMALS,
       ngnPerUsd,
       liquidityUsd: token?.liquidityUsd ?? null,
       safety,

@@ -4,7 +4,8 @@ import { Card } from "@/components/Card";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { PaymentSummary } from "@/components/PaymentSummary";
 import { SiteHeader } from "@/components/SiteHeader";
-import { tryDecodeRequest } from "@/lib/payment-link";
+import { transferRequestUrl, tryDecodeRequest } from "@/lib/payment-link";
+import { USDC_MINT } from "@/lib/solana/constants";
 import { MerchantPanel } from "./MerchantPanel";
 
 export const metadata = { title: "Payment request · OyeChain" };
@@ -26,7 +27,11 @@ async function Merchant({ searchParams }: { searchParams: PageProps<"/r">["searc
   return (
     <>
       <PaymentSummary req={req} />
-      <MerchantPanel d={raw} />
+      <MerchantPanel
+        d={raw}
+        recipient={req.to}
+        walletLink={transferRequestUrl(req, USDC_MINT)}
+      />
     </>
   );
 }

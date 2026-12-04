@@ -5,21 +5,39 @@ import { useEffect, useState } from "react";
 import { usePaymentStatus } from "@/components/usePaymentStatus";
 import { explorerTxUrl } from "@/lib/solana/constants";
 
-export function MerchantPanel({ d }: { d: string }) {
+export function MerchantPanel({
+  d,
+  recipient,
+  walletLink,
+}: {
+  d: string;
+  recipient: string;
+  /** Solana Pay transfer request, built on the server. */
+  walletLink: string;
+}) {
   const [payUrl, setPayUrl] = useState("");
   const [qrs, setQrs] = useState<{ wallet: string; camera: string } | null>(
     null,
   );
   const [mode, setMode] = useState<"wallet" | "camera">("wallet");
+  const [noUsdcAccount, setNoUsdcAccount] = useState(false);
   const [copied, setCopied] = useState(false);
   const status = usePaymentStatus(d);
 
   useEffect(() => {
     const url = `${window.location.origin}/pay?d=${d}`;
-    // Solana Pay transaction request: wallets' scanners only accept solana: links.
-    const walletLink = `solana:${encodeURIComponent(
-      `${window.location.origin}/api/pay/transaction?d=${d}`,
-    )}`;
+    // Solana Pay transfer request (USDC). Wallet scanners, including
+    // Solflare's and Phantom's send screens, accept these; some reject
+    // transaction requests (solana:https://…).
+    fetch(`/api/usdc-account/${recipient}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.exists === false) {
+          setNoUsdcAccount(true);
+          setMode("camera");
+        }
+      })
+      .catch(() => {});
     const opts = { margin: 1, width: 560, errorCorrectionLevel: "M" as const };
     Promise.all([
       QRCode.toDataURL(walletLink, opts),
@@ -28,7 +46,7 @@ export function MerchantPanel({ d }: { d: string }) {
       setPayUrl(url);
       setQrs({ wallet, camera });
     });
-  }, [d]);
+  }, [d, recipient, walletLink]);
 
   if (status.status === "paid") {
     return (
@@ -92,9 +110,16 @@ export function MerchantPanel({ d }: { d: string }) {
       </div>
       <p className="max-w-xs text-center text-sm text-neutral-400">
         {mode === "wallet"
-          ? "Customer scans with the scanner in Phantom, Solflare or another Solana wallet. They pay with USDC, or SOL if they don't have enough USDC."
+          ? "Customer scans with the scanner in any Solana wallet, such as Phantom or Solflare, and pays in USDC. To pay with SOL or another token, use the Phone camera code."
           : "Customer scans with their phone camera and picks any token they hold on the payment page."}
       </p>
+      {noUsdcAccount && (
+        <p className="max-w-xs rounded-xl border border-amber-900 bg-amber-950/40 px-3 py-2 text-center text-xs text-amber-300">
+          Your wallet hasn&apos;t received USDC before, so wallet scanners may
+          refuse the first payment. Use the Phone camera code for it. After
+          that, both codes work.
+        </p>
+      )}
       <div className="flex gap-3">
         <button
           onClick={async () => {

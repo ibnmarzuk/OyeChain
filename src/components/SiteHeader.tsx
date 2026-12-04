@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 
 const LINKS = [
   { href: "/#how", label: "How it works" },
@@ -10,13 +11,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-900 bg-black/80 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2 font-bold tracking-tight"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" width={28} height={28} />
-          OyeChain
+        <Link href="/" aria-label="OyeChain home">
+          <Logo />
         </Link>
 
         <nav

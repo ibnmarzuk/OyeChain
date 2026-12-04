@@ -6,6 +6,8 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { getNairaQuotes, type NairaQuote } from "@/lib/coingecko";
 import { formatNaira, formatPercent } from "@/lib/format";
 import { BOARD_TOKENS } from "@/lib/tokens";
+import { Icon } from "@/components/Icons";
+import { Logo } from "@/components/Logo";
 
 // ---------- Live prices (compact) ----------
 
@@ -79,14 +81,17 @@ async function PriceGrid() {
 
 const STEPS = [
   {
+    icon: Icon.link,
     title: "Create a link in naira",
     body: "Type the amount, like ₦5,000, and paste your Solana wallet address. You get a link and a QR code.",
   },
   {
+    icon: Icon.wallet,
     title: "Your customer pays with what they have",
     body: "They open the link, connect a wallet like Phantom and pick any token they hold: SOL, BONK, JUP, USDC and more.",
   },
   {
+    icon: Icon.check,
     title: "You receive the exact amount",
     body: "We change their token into digital dollars (USDC) in the same payment. Your page turns green the moment it lands.",
   },
@@ -94,17 +99,20 @@ const STEPS = [
 
 const AUDIENCE = [
   {
-    icon: "💻",
+    icon: Icon.laptop,
+    tone: "bg-sky-950 text-sky-300",
     title: "Freelancers",
     body: "A client abroad wants to pay in crypto. Quote your fee in naira and send one link.",
   },
   {
-    icon: "🛍️",
+    icon: Icon.bag,
+    tone: "bg-amber-950 text-amber-300",
     title: "Small sellers",
     body: "Food, fashion, gadgets. Show a QR code at your stall or share the link on WhatsApp.",
   },
   {
-    icon: "🎙️",
+    icon: Icon.mic,
+    tone: "bg-fuchsia-950 text-fuchsia-300",
     title: "Creators",
     body: "Take payment for a shoutout, a class or a tip without asking fans which coin they hold.",
   },
@@ -112,14 +120,17 @@ const AUDIENCE = [
 
 const TRUST = [
   {
+    icon: Icon.shield,
     title: "You're never underpaid",
     body: "If the conversion comes up even slightly short, the whole payment is cancelled and nothing moves. You get the full amount or nothing.",
   },
   {
+    icon: Icon.search,
     title: "Every token is checked first",
     body: "Before your customer pays, we check their token with CoinGecko data and say in plain words if it will cost extra or might fail.",
   },
   {
+    icon: Icon.lock,
     title: "Nobody holds your money",
     body: "Payments go straight from your customer's wallet to yours. OyeChain never touches the funds and charges no fee.",
   },
@@ -229,6 +240,15 @@ function PaymentMockup() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-sm">
       <div className="absolute -inset-6 rounded-[2.5rem] bg-emerald-500/10 blur-2xl" />
+      <div className="absolute -left-7 top-20 z-10 hidden sm:block">
+        <TokenDot sym="SOL" color="bg-violet-600" size="h-12 w-12 text-base" />
+      </div>
+      <div className="absolute -right-6 top-6 z-10 hidden sm:block">
+        <TokenDot sym="BONK" color="bg-orange-500" />
+      </div>
+      <div className="absolute -left-6 bottom-4 z-10 hidden sm:block">
+        <TokenDot sym="JUP" color="bg-teal-500" size="h-9 w-9 text-xs" />
+      </div>
       <div className="relative rounded-3xl border border-neutral-800 bg-neutral-950 p-5 shadow-2xl">
         <p className="text-center text-sm text-neutral-400">Jollof rice x2</p>
         <p className="text-center text-4xl font-bold tracking-tight">₦5,000</p>
@@ -275,6 +295,75 @@ function PaymentMockup() {
   );
 }
 
+const TOKENS = [
+  { sym: "SOL", color: "bg-violet-600" },
+  { sym: "BONK", color: "bg-orange-500" },
+  { sym: "JUP", color: "bg-teal-500" },
+  { sym: "WIF", color: "bg-amber-700" },
+];
+
+function TokenDot({
+  sym,
+  color,
+  size = "h-10 w-10 text-sm",
+}: {
+  sym: string;
+  color: string;
+  size?: string;
+}) {
+  return (
+    <span
+      className={`flex items-center justify-center rounded-full font-bold text-white shadow-lg ring-4 ring-black ${color} ${size}`}
+    >
+      {sym[0]}
+    </span>
+  );
+}
+
+/** Any token in, exact naira amount out: the idea in one picture. */
+function FlowDiagram() {
+  return (
+    <div
+      aria-label="Your customer's token is swapped to USDC in one payment, and you receive the exact naira amount"
+      role="img"
+      className="grid items-center gap-4 rounded-3xl border border-neutral-800 bg-gradient-to-br from-neutral-950 to-emerald-950/30 p-6 sm:p-8 md:grid-cols-[1fr_auto_1fr_auto_1fr]"
+    >
+      <div className="flex flex-col items-center gap-3 text-center">
+        <div className="flex -space-x-3">
+          {TOKENS.map((t) => (
+            <TokenDot key={t.sym} {...t} />
+          ))}
+        </div>
+        <p className="font-semibold">Any token they hold</p>
+        <p className="text-sm text-neutral-500">SOL, BONK, JUP, WIF…</p>
+      </div>
+      <span className="mx-auto rotate-90 text-neutral-600 md:rotate-0">
+        {Icon.arrow}
+      </span>
+      <div className="flex flex-col items-center gap-3 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/icon.svg"
+          alt=""
+          width={48}
+          height={48}
+          className="rounded-xl shadow-lg shadow-emerald-900/50"
+        />
+        <p className="font-semibold">Changed in one payment</p>
+        <p className="text-sm text-neutral-500">Checked first, never short</p>
+      </div>
+      <span className="mx-auto rotate-90 text-neutral-600 md:rotate-0">
+        {Icon.arrow}
+      </span>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <TokenDot sym="$" color="bg-blue-600" size="h-12 w-12 text-lg" />
+        <p className="font-semibold">₦5,000 in your wallet</p>
+        <p className="text-sm text-neutral-500">As digital dollars (USDC)</p>
+      </div>
+    </div>
+  );
+}
+
 // ---------- Page ----------
 
 export default function Home() {
@@ -284,7 +373,18 @@ export default function Home() {
       <main className="flex-1">
         {/* Hero */}
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-emerald-950/40 to-transparent" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.15] [background-image:linear-gradient(#1f2937_1px,transparent_1px),linear-gradient(90deg,#1f2937_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-40 left-1/4 h-[420px] w-[420px] rounded-full bg-emerald-500/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 right-0 h-[320px] w-[320px] rounded-full bg-amber-400/10 blur-3xl"
+          />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-2 lg:pb-24">
             <div>
               <p className="inline-flex rounded-full border border-neutral-800 px-3 py-1 text-xs text-neutral-400">
@@ -342,15 +442,21 @@ export default function Home() {
           eyebrow="How it works"
           title="Three steps. About a minute."
         >
-          <ol className="grid gap-4 md:grid-cols-3">
+          <FlowDiagram />
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
             {STEPS.map((s, i) => (
               <li
                 key={s.title}
                 className="relative rounded-2xl border border-neutral-800 bg-neutral-950 p-6"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 font-bold">
-                  {i + 1}
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-950 text-emerald-300">
+                    {s.icon}
+                  </span>
+                  <span className="text-4xl font-bold text-neutral-800">
+                    {i + 1}
+                  </span>
+                </div>
                 <p className="mt-4 text-lg font-semibold">{s.title}</p>
                 <p className="mt-2 text-neutral-400">{s.body}</p>
               </li>
@@ -368,7 +474,9 @@ export default function Home() {
                 key={a.title}
                 className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6"
               >
-                <span className="text-3xl" aria-hidden="true">
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${a.tone}`}
+                >
                   {a.icon}
                 </span>
                 <p className="mt-3 text-lg font-semibold">{a.title}</p>
@@ -390,8 +498,8 @@ export default function Home() {
                 key={t.title}
                 className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-950 text-emerald-400">
-                  ✓
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-950 text-emerald-300">
+                  {t.icon}
                 </span>
                 <p className="mt-4 text-lg font-semibold">{t.title}</p>
                 <p className="mt-2 text-neutral-400">{t.body}</p>
@@ -457,10 +565,8 @@ export default function Home() {
 
       <footer className="border-t border-neutral-900">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm text-neutral-500 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2 text-neutral-300">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon.svg" alt="" width={24} height={24} />
-            <span className="font-semibold">OyeChain</span>
+          <div className="text-neutral-200">
+            <Logo size={24} />
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/request/new" className="hover:text-white">

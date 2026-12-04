@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0a7d4f"/><text x="32" y="44" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#fff" text-anchor="middle">₦</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <!-- Naira N -->
+  <path d="M17 50V14h7l16 23.5V14h7v36h-7L24 26.5V50z" fill="#fff"/>
+  <!-- The naira's two strokes, drawn as two linked chain links: a gold
+       one (crypto) joined to a white one (naira). -->
+  <g fill="none" stroke-width="5.5" stroke="#065f46">
+    <rect x="8" y="27.5" width="26" height="9" rx="4.5"/>
+    <rect x="30" y="27.5" width="26" height="9" rx="4.5"/>
+  </g>
+  <rect x="8" y="27.5" width="26" height="9" rx="4.5" fill="none" stroke="#fbbf24" stroke-width="2.8"/>
+  <rect x="30" y="27.5" width="26" height="9" rx="4.5" fill="none" stroke="#fff" stroke-width="2.8"/>
+</svg>

@@ -4,6 +4,8 @@
 
 A merchant makes a payment link in naira, say ₦5,000 for jollof rice. The customer opens it on their phone and pays with whatever they hold: SOL, BONK, JUP, WIF, or almost any Solana token. The merchant receives the exact amount in USDC, settled on Solana mainnet in seconds.
 
+**Live app:** https://oyechain.vercel.app · MIT licensed
+
 Data by [CoinGecko API](https://www.coingecko.com/en/api). Built for the CoinGecko API hackathon on Solana, Consumer Apps track.
 
 ## Why
@@ -72,3 +74,13 @@ npm run build
 ## Stack
 
 Next.js 16 (App Router), Tailwind, `@solana/web3.js`, `@solana/spl-token`, Solana wallet adapter, Jupiter Swap API v2 (`/build`), CoinGecko API.
+
+## Free test mode (devnet)
+
+Set `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (and redeploy) to run the whole flow with free test tokens: devnet RPC, Circle's devnet USDC, devnet Solscan links and a "Test mode" banner. Swaps are off in this mode because Jupiter has no devnet liquidity, so customers pay in devnet USDC; the swap path is covered by `npm run test:live` (mainnet simulation, signs nothing).
+
+1. Switch your wallet to devnet (Phantom: Settings → Developer Settings → Testnet Mode → Solana Devnet).
+2. Get devnet SOL for fees at https://faucet.solana.com and devnet USDC at https://faucet.circle.com (choose Solana Devnet).
+3. Create a link with one wallet, pay it from another, and watch the merchant page turn to Paid.
+
+`NEXT_PUBLIC_USDC_MINT` overrides the devnet USDC mint if you want to use your own test token. In devnet mode `SOLANA_RPC_URL` is ignored; set `SOLANA_DEVNET_RPC_URL` for a custom devnet RPC.

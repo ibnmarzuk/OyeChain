@@ -7,7 +7,7 @@ import { usePaymentStatus, type Submitted } from "@/components/usePaymentStatus"
 import { WalletButton } from "@/components/WalletButton";
 import type { WalletToken } from "@/app/api/wallet/[address]/tokens/route";
 import { formatNaira } from "@/lib/format";
-import { USDC_MINT } from "@/lib/solana/constants";
+import { explorerTxUrl, IS_DEVNET, USDC_MINT } from "@/lib/solana/constants";
 
 type Quote = {
   inputSymbol: string;
@@ -154,7 +154,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
         <p className="text-xl font-semibold">Payment complete</p>
         <p className="text-sm text-neutral-400">The merchant has received {formatNaira(ngn)} in USDC.</p>
         <a
-          href={`https://solscan.io/tx/${status.signature}`}
+          href={explorerTxUrl(status.signature)}
           target="_blank"
           rel="noopener noreferrer"
           className="text-sm text-emerald-400 underline"
@@ -206,7 +206,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
         <p className="font-medium">Confirming on Solana…</p>
         {signature && (
           <a
-            href={`https://solscan.io/tx/${signature}`}
+            href={explorerTxUrl(signature)}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-neutral-500 underline"
@@ -291,6 +291,12 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
         <p className="font-medium">Pay with</p>
         <WalletButton />
       </div>
+      {IS_DEVNET && (
+        <p className="text-sm text-amber-400">
+          Test mode only takes devnet USDC. Get free test USDC at faucet.circle.com (pick
+          Solana Devnet) and a little devnet SOL for fees at faucet.solana.com.
+        </p>
+      )}
       {error && <p className="text-sm text-red-400">{error}</p>}
       {tokensError && <p className="text-sm text-red-400">{tokensError}</p>}
       {!tokens && !tokensError && (

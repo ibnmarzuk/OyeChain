@@ -215,6 +215,36 @@ describe("buildPaymentTransaction", () => {
     expect(buildSwap).toHaveBeenCalledTimes(2);
   });
 
+  it("tries a smaller tier when the re-quote after a failed simulation is oversized", async () => {
+    buildSwap
+      .mockImplementationOnce(swapBuild(5))
+      .mockImplementationOnce(swapBuild(60))
+      .mockImplementationOnce(swapBuild(5));
+    sim.mockResolvedValueOnce({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
+    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    expect(buildSwap.mock.calls.map((c) => (c[0] as { maxAccounts: number }).maxAccounts)).toEqual([
+      48, 48, 32,
+    ]);
+  });
+
+  it("stamps the blockhash after quoting and simulating", async () => {
+    const order: string[] = [];
+    buildSwap.mockImplementation(async (p: { amount: bigint }) => {
+      order.push("quote");
+      return swapBuild(5)(p);
+    });
+    sim.mockImplementation(async () => {
+      order.push("simulate");
+      return { value: { err: null, unitsConsumed: 100_000, logs: [] } };
+    });
+    conn.getLatestBlockhash.mockImplementationOnce(async () => {
+      order.push("blockhash");
+      return { blockhash: Keypair.generate().publicKey.toBase58(), lastValidBlockHeight: 1 };
+    });
+    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    expect(order).toEqual(["quote", "simulate", "blockhash"]);
+  });
+
   it("refuses when simulation fails", async () => {
     sim.mockResolvedValueOnce({ value: { err: { InstructionError: [3, "x"] }, logs: [] } });
     await expect(

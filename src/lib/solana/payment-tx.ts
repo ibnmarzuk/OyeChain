@@ -108,7 +108,6 @@ export async function buildPaymentTransaction(
   payerAddress: string,
   inputMint: string,
 ): Promise<{ transaction: string; quote: PaymentQuote }> {
-  const conn = getConnection();
   const payer = new PublicKey(payerAddress);
   const merchant = new PublicKey(req.to);
   const usdc = new PublicKey(USDC_MINT);
@@ -153,11 +152,15 @@ export async function buildPaymentTransaction(
     transfer,
   ];
 
-  const { blockhash } = await conn.getLatestBlockhash("confirmed");
+  // Size checks and simulation don't need a real blockhash (simulation
+  // replaces it). The final transaction gets a fresh one after quoting, so
+  // slow Jupiter retries can't eat into the time the customer has to sign.
+  const PLACEHOLDER_BLOCKHASH = payer.toBase58();
   const compile = (
     ixs: TransactionInstruction[],
     lookups: AddressLookupTableAccount[],
     limit: number,
+    blockhash = PLACEHOLDER_BLOCKHASH,
   ) => {
     const message = new TransactionMessage({
       payerKey: payer,
@@ -189,6 +192,7 @@ export async function buildPaymentTransaction(
   let tooLarge = false;
   let simFailed = false;
   for (const maxAccounts of ACCOUNT_TIERS) {
+    let tierSimFailed = false;
     for (let requote = 0; requote < 2; requote++) {
       const build = await quoteCovering(maxAccounts);
       const inAmount = BigInt(build.inAmount);
@@ -205,6 +209,7 @@ export async function buildPaymentTransaction(
       const lookups = lookupTables(build.addressesByLookupTableAddress);
       if (!trySerialize(compile(ixs, lookups, 1_400_000))) {
         tooLarge = true;
+        tierSimFailed = false; // latest attempt was oversized: a smaller tier may fit
         break; // next, smaller tier
       }
       try {
@@ -219,10 +224,11 @@ export async function buildPaymentTransaction(
         };
       } catch (err) {
         if (!(err instanceof PaymentError) || err.code !== "SIMULATION_FAILED") throw err;
-        simFailed = true;
+        simFailed = tierSimFailed = true;
       }
     }
-    if (simFailed) break; // the route fit; a smaller one won't fix a failing swap
+    // The latest route fit but kept failing: a smaller one won't fix that.
+    if (tierSimFailed) break;
   }
   if (simFailed) {
     throw new PaymentError(
@@ -291,6 +297,7 @@ async function simulateAndFinalize(
     ixs: TransactionInstruction[],
     lookups: AddressLookupTableAccount[],
     limit: number,
+    blockhash?: string,
   ) => VersionedTransaction,
   trySerialize: (tx: VersionedTransaction) => Uint8Array | null,
 ): Promise<string> {
@@ -307,8 +314,14 @@ async function simulateAndFinalize(
     );
   }
   const used = sim.value.unitsConsumed;
+  const { blockhash } = await conn.getLatestBlockhash("confirmed");
   const bytes = trySerialize(
-    compile(ixs, lookups, used ? Math.ceil(used * 1.2) + 1_000 : COMPUTE_LIMIT_FALLBACK),
+    compile(
+      ixs,
+      lookups,
+      used ? Math.ceil(used * 1.2) + 1_000 : COMPUTE_LIMIT_FALLBACK,
+      blockhash,
+    ),
   );
   if (!bytes) throw new PaymentError("This route is too complex for one transaction.", "TOO_LARGE");
   return Buffer.from(bytes).toString("base64");

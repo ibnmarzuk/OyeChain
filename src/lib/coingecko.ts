@@ -2,22 +2,45 @@ import "server-only";
 import { cacheLife } from "next/cache";
 
 // CoinGecko is only ever called from the server so the API key never
-// reaches the browser. Set COINGECKO_API_KEY (and optionally
-// COINGECKO_API_PLAN=pro) in .env.local or your host's env settings.
+// reaches the browser. Set COINGECKO_API_KEY in .env.local or your host's
+// env settings. Demo and Pro keys both work: COINGECKO_API_PLAN=demo|pro
+// pins the plan; otherwise we start with demo and switch once if CoinGecko
+// says the key belongs to the other plan.
 
-const PLAN = process.env.COINGECKO_API_PLAN === "pro" ? "pro" : "demo";
-const BASE_URL =
-  PLAN === "pro"
-    ? "https://pro-api.coingecko.com/api/v3"
-    : "https://api.coingecko.com/api/v3";
-const KEY_HEADER = PLAN === "pro" ? "x-cg-pro-api-key" : "x-cg-demo-api-key";
+type Plan = "demo" | "pro";
+const ENDPOINTS: Record<Plan, { base: string; header: string }> = {
+  demo: { base: "https://api.coingecko.com/api/v3", header: "x-cg-demo-api-key" },
+  pro: { base: "https://pro-api.coingecko.com/api/v3", header: "x-cg-pro-api-key" },
+};
+const pinned = process.env.COINGECKO_API_PLAN;
+const PINNED: Plan | null = pinned === "pro" || pinned === "demo" ? pinned : null;
+let plan: Plan = PINNED ?? "demo";
+
+// 10010: Pro key sent to the demo URL. 10011: Demo key sent to the pro URL.
+const WRONG_PLAN_CODES = new Set([10010, 10011]);
+
+async function wrongPlan(res: Response): Promise<boolean> {
+  if (res.status !== 400 && res.status !== 401) return false;
+  const body = (await res
+    .clone()
+    .json()
+    .catch(() => null)) as { error_code?: number; status?: { error_code?: number } } | null;
+  const code = body?.error_code ?? body?.status?.error_code;
+  return code != null && WRONG_PLAN_CODES.has(code);
+}
 
 async function cg<T>(path: string): Promise<T> {
   const key = process.env.COINGECKO_API_KEY;
   if (!key) throw new Error("COINGECKO_API_KEY is not set");
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { accept: "application/json", [KEY_HEADER]: key },
-  });
+  const get = (p: Plan) =>
+    fetch(`${ENDPOINTS[p].base}${path}`, {
+      headers: { accept: "application/json", [ENDPOINTS[p].header]: key },
+    });
+  let res = await get(plan);
+  if (!res.ok && !PINNED && (await wrongPlan(res))) {
+    plan = plan === "demo" ? "pro" : "demo";
+    res = await get(plan);
+  }
   if (!res.ok) {
     throw new Error(`CoinGecko responded ${res.status}`);
   }

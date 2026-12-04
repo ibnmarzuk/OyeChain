@@ -113,6 +113,12 @@ const AUDIENCE = [
     title: "Creators",
     body: "Take payment for a shoutout, a class or a tip without asking fans which coin they hold.",
   },
+  {
+    icon: Icon.wallet,
+    tone: "bg-emerald-950 text-emerald-300",
+    title: "Everyone else",
+    body: "Rent, school fees, event tickets, or a friend paying you back. If you can name a naira price, you can send a link.",
+  },
 ];
 
 const TRUST = [
@@ -515,9 +521,10 @@ export default function Home() {
 
         <Section
           eyebrow="Who it's for"
-          title="For Nigerians who get paid in crypto."
+          title="Anyone who charges in naira can use it."
+          intro="If someone wants to pay you in crypto, OyeChain works for you. A few examples:"
         >
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {AUDIENCE.map((a) => (
               <li key={a.title}>
                 <Link

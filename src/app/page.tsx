@@ -78,55 +78,105 @@ async function PriceRows() {
   );
 }
 
+const STEPS = [
+  {
+    title: "Create a link in naira",
+    body: "Type the amount, like ₦5,000, and your Solana wallet address. We lock the USDC amount at CoinGecko's market rate.",
+  },
+  {
+    title: "Your customer pays with what they hold",
+    body: "SOL, BONK, JUP, USDC or most Solana tokens. We swap it to USDC in the same transaction, so they never leave the page.",
+  },
+  {
+    title: "You get the exact amount in USDC",
+    body: "A dollar stablecoin, straight to your wallet in seconds. Your page turns green the moment it lands.",
+  },
+];
+
 export default function Home() {
   return (
     <>
-    <SiteHeader />
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-4xl font-bold tracking-tight">
-          Price in naira. Get paid in any Solana token.
-        </h1>
-        <p className="text-neutral-400">
-          Make a payment link in naira. Your customer pays with SOL, BONK, JUP or almost any
-          token they hold, and you receive the exact amount in USDC, settled on Solana in
-          seconds.
-        </p>
-        <Link
-          href="/request/new"
-          className="self-start rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500"
-        >
-          Create a payment link
-        </Link>
-      </header>
+      <SiteHeader />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-12 px-4 py-10">
+        <section className="flex flex-col gap-4">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            Charge in naira. Get paid in crypto.
+          </h1>
+          <p className="text-lg text-neutral-400">
+            Send a customer one link. They pay with any Solana token they already have, and you
+            receive dollars (USDC) for the exact naira amount you asked for.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/request/new"
+              className="rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500"
+            >
+              Get paid: create a link
+            </Link>
+            <a
+              href="#prices"
+              className="rounded-xl border border-neutral-700 px-6 py-3 font-semibold text-neutral-200 hover:border-neutral-500"
+            >
+              See naira prices
+            </a>
+          </div>
+          <p className="text-sm text-neutral-500">
+            Paying someone? Open the link they sent you. You&apos;ll connect a wallet like
+            Phantom and pick a token.
+          </p>
+        </section>
 
-      <section
-        aria-labelledby="board-heading"
-        className="rounded-2xl border border-neutral-800 bg-neutral-950"
-      >
-        <div className="flex items-baseline justify-between border-b border-neutral-800 px-4 py-3">
-          <h2 id="board-heading" className="font-semibold">
-            Price board
+        <section aria-labelledby="how-heading" className="flex flex-col gap-4">
+          <h2 id="how-heading" className="text-xl font-semibold">
+            How it works
           </h2>
-          <span className="text-xs text-neutral-500">Market rate, not P2P rate</span>
-        </div>
+          <ol className="grid gap-3 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li
+                key={s.title}
+                className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold">
+                  {i + 1}
+                </span>
+                <p className="font-medium">{s.title}</p>
+                <p className="text-sm text-neutral-400">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm text-neutral-500">
+            No account and no sign-up. Payments settle on Solana; OyeChain never holds your money.
+          </p>
+        </section>
 
-        <Suspense
-          fallback={<p className="px-4 py-6 text-sm text-neutral-500">Loading prices…</p>}
+        <section
+          id="prices"
+          aria-labelledby="board-heading"
+          className="scroll-mt-6 rounded-2xl border border-neutral-800 bg-neutral-950"
         >
-          <PriceRows />
-        </Suspense>
+          <div className="flex items-baseline justify-between border-b border-neutral-800 px-4 py-3">
+            <h2 id="board-heading" className="font-semibold">
+              Live prices in naira
+            </h2>
+            <span className="text-xs text-neutral-500">Market rate, not P2P rate</span>
+          </div>
 
-        <footer className="border-t border-neutral-800 px-4 py-3">
-          <CoinGeckoAttribution />
-        </footer>
-      </section>
+          <Suspense
+            fallback={<p className="px-4 py-6 text-sm text-neutral-500">Loading prices…</p>}
+          >
+            <PriceRows />
+          </Suspense>
 
-      <p className="text-xs leading-relaxed text-neutral-500">
-        Naira prices are CoinGecko&apos;s market rate. Rates on P2P desks and
-        exchanges are often different, so check before you trade.
-      </p>
-    </main>
+          <footer className="border-t border-neutral-800 px-4 py-3">
+            <CoinGeckoAttribution />
+          </footer>
+        </section>
+
+        <p className="text-xs leading-relaxed text-neutral-500">
+          Naira prices are CoinGecko&apos;s market rate. Rates on P2P desks and exchanges are
+          often different, so check before you trade.
+        </p>
+      </main>
     </>
   );
 }

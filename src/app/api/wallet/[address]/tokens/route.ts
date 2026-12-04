@@ -3,7 +3,13 @@ import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { jsonError } from "@/lib/api";
 import { fromBaseUnits } from "@/lib/amounts";
 import { getNgnPerUsd, getSolanaTokens } from "@/lib/coingecko";
-import { SOL_DECIMALS, WSOL_MINT } from "@/lib/solana/constants";
+import {
+  IS_DEVNET,
+  MAINNET_USDC_MINT,
+  SOL_DECIMALS,
+  USDC_MINT,
+  WSOL_MINT,
+} from "@/lib/solana/constants";
 import { getConnection } from "@/lib/solana/rpc";
 
 const MAX_MINTS = 60;
@@ -55,15 +61,20 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/wallet/[address
     return jsonError("Couldn't read this wallet from Solana. Try again.", 503);
   }
 
-  const mints = [...balances.keys()].slice(0, MAX_MINTS);
+  // Devnet: only USDC can pay, so only show it. Its price comes from the
+  // mainnet USDC listing; devnet mints have no market of their own.
+  const mints = (
+    IS_DEVNET ? [...balances.keys()].filter((m) => m === USDC_MINT) : [...balances.keys()]
+  ).slice(0, MAX_MINTS);
+  const lookup = mints.map((m) => (m === USDC_MINT ? MAINNET_USDC_MINT : m));
   let info: Awaited<ReturnType<typeof getSolanaTokens>> = [];
   let ngnPerUsd: number | null = null;
   try {
-    [info, ngnPerUsd] = await Promise.all([getSolanaTokens(mints), getNgnPerUsd()]);
+    [info, ngnPerUsd] = await Promise.all([getSolanaTokens(lookup), getNgnPerUsd()]);
   } catch (err) {
     console.error("[oyechain] token prices:", err);
   }
-  const byMint = new Map(info.map((t) => [t.mint, t]));
+  const byMint = new Map(info.map((t) => [t.mint === MAINNET_USDC_MINT ? USDC_MINT : t.mint, t]));
 
   const tokens: WalletToken[] = mints.map((mint) => {
     const { amount, decimals } = balances.get(mint)!;

@@ -17,7 +17,7 @@ import { fromBaseUnits, scaleInput, toBaseUnits } from "@/lib/amounts";
 import { getNgnPerUsd, getSolanaTokens } from "@/lib/coingecko";
 import { buildSwap, type JupBuild, type JupInstruction } from "@/lib/jupiter";
 import type { PaymentRequest } from "@/lib/payment-link";
-import { USDC_DECIMALS, USDC_MINT, WSOL_MINT } from "./constants";
+import { IS_DEVNET, MAINNET_USDC_MINT, USDC_DECIMALS, USDC_MINT, WSOL_MINT } from "./constants";
 import { getConnection } from "./rpc";
 
 export class PaymentError extends Error {
@@ -117,11 +117,19 @@ export async function buildPaymentTransaction(
   const payerAta = getAssociatedTokenAddressSync(usdc, payer);
   const merchantAta = getAssociatedTokenAddressSync(usdc, merchant, true);
 
+  if (IS_DEVNET && inputMint !== USDC_MINT) {
+    throw new PaymentError(
+      "Test mode (devnet) only takes USDC: there's no devnet liquidity to swap other tokens.",
+      "NO_ROUTE",
+    );
+  }
+  // USDC is priced by its mainnet listing, so devnet USDC gets a real price too.
+  const priceMint = inputMint === USDC_MINT ? MAINNET_USDC_MINT : inputMint;
   const [tokens, ngnPerUsd] = await Promise.all([
-    getSolanaTokens([inputMint]),
+    getSolanaTokens([priceMint]),
     getNgnPerUsd(),
   ]);
-  const token = tokens.find((t) => t.mint === inputMint);
+  const token = tokens.find((t) => t.mint === priceMint);
   if (!token || token.priceUsd == null || token.priceUsd <= 0) {
     throw new PaymentError(
       "CoinGecko has no market price for this token, so we can't price the payment.",

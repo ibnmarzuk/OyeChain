@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { usePaymentStatus } from "@/components/usePaymentStatus";
+import { explorerTxUrl } from "@/lib/solana/constants";
 
 export function MerchantPanel({ d }: { d: string }) {
   const [payUrl, setPayUrl] = useState("");
@@ -26,7 +27,7 @@ export function MerchantPanel({ d }: { d: string }) {
         </div>
         <p className="text-xl font-semibold">Paid</p>
         <a
-          href={`https://solscan.io/tx/${status.signature}`}
+          href={explorerTxUrl(status.signature)}
           target="_blank"
           rel="noopener noreferrer"
           className="text-sm text-emerald-400 underline"

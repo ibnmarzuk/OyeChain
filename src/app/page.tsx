@@ -78,20 +78,103 @@ async function PriceRows() {
   );
 }
 
+const AUDIENCE = [
+  {
+    title: "Freelancers",
+    body: "A client abroad wants to pay you in crypto. Quote your fee in naira, send one link, and get the exact amount.",
+  },
+  {
+    title: "Small sellers",
+    body: "Food, fashion, gadgets, data bundles. Show a QR code at your stall or send a link on WhatsApp.",
+  },
+  {
+    title: "Creators",
+    body: "Fans and brands who hold crypto can pay for a shoutout, a class or a tip without asking which coin you take.",
+  },
+];
+
 const STEPS = [
   {
     title: "Create a link in naira",
-    body: "Type the amount, like ₦5,000, and your Solana wallet address. We lock the USDC amount at CoinGecko's market rate.",
+    body: "Type the amount, like ₦5,000, and your Solana wallet address. We lock the dollar amount at today's market rate.",
   },
   {
     title: "Your customer pays with what they hold",
-    body: "SOL, BONK, JUP, USDC or most Solana tokens. We swap it to USDC in the same transaction, so they never leave the page.",
+    body: "SOL, BONK, JUP, USDC or most Solana tokens. We change it to USDC in the same payment, so they never leave the page.",
   },
   {
     title: "You get the exact amount in USDC",
-    body: "A dollar stablecoin, straight to your wallet in seconds. Your page turns green the moment it lands.",
+    body: "A digital dollar, straight to your wallet in seconds. Your page turns green the moment it lands.",
   },
 ];
+
+const PROMISES = [
+  {
+    title: "Never underpaid",
+    body: "If the conversion comes up even slightly short, the whole payment is cancelled and nothing moves. You get the full amount or nothing.",
+  },
+  {
+    title: "Checked before paying",
+    body: "Before your customer pays, we check their token with CoinGecko data and say in plain words if it will cost them extra or might fail.",
+  },
+  {
+    title: "Nobody holds your money",
+    body: "Payments go straight from your customer's wallet to yours. OyeChain never touches the funds and charges no fee.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "What is USDC?",
+    a: "A digital dollar. One USDC is meant to be worth one US dollar, so what you receive doesn't swing in value like other crypto.",
+  },
+  {
+    q: "What do I need to start?",
+    a: "A free Solana wallet app such as Phantom or Solflare. Copy your wallet address into the form. There's no account and no sign-up.",
+  },
+  {
+    q: "What does it cost?",
+    a: "OyeChain is free. Your customer pays a small Solana network fee, usually a few naira, and their wallet shows it before they approve. If they pay with a token other than USDC, the price they see already includes the small cost of changing it.",
+  },
+  {
+    q: "Is this the rate I'll get at a P2P desk?",
+    a: "No. We use CoinGecko's market rate. P2P and exchange rates in Nigeria are often different, so check before you sell.",
+  },
+  {
+    q: "How do I turn USDC into naira?",
+    a: "OyeChain doesn't cash out for you. You can keep the USDC, or sell it for naira on an exchange or a P2P desk you trust.",
+  },
+];
+
+function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="text-xl font-semibold">
+      {children}
+    </h2>
+  );
+}
+
+function CardGrid({ items, numbered = false }: { items: { title: string; body: string }[]; numbered?: boolean }) {
+  const Tag = numbered ? "ol" : "ul";
+  return (
+    <Tag className="grid gap-3 sm:grid-cols-3">
+      {items.map((s, i) => (
+        <li
+          key={s.title}
+          className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4"
+        >
+          {numbered && (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold">
+              {i + 1}
+            </span>
+          )}
+          <p className="font-medium">{s.title}</p>
+          <p className="text-sm text-neutral-400">{s.body}</p>
+        </li>
+      ))}
+    </Tag>
+  );
+}
 
 export default function Home() {
   return (
@@ -103,8 +186,9 @@ export default function Home() {
             Charge in naira. Get paid in crypto.
           </h1>
           <p className="text-lg text-neutral-400">
-            Send a customer one link. They pay with any Solana token they already have, and you
-            receive dollars (USDC) for the exact naira amount you asked for.
+            OyeChain is a free payment link for Nigerians who get paid in crypto. You set the
+            price in naira. Your customer pays with whatever Solana token they already have, and
+            you receive digital dollars (USDC) for the exact amount you asked for.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Link
@@ -126,27 +210,19 @@ export default function Home() {
           </p>
         </section>
 
+        <section aria-labelledby="who-heading" className="flex flex-col gap-4">
+          <SectionHeading id="who-heading">Who it&apos;s for</SectionHeading>
+          <CardGrid items={AUDIENCE} />
+        </section>
+
         <section aria-labelledby="how-heading" className="flex flex-col gap-4">
-          <h2 id="how-heading" className="text-xl font-semibold">
-            How it works
-          </h2>
-          <ol className="grid gap-3 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li
-                key={s.title}
-                className="flex flex-col gap-2 rounded-2xl border border-neutral-800 bg-neutral-950 p-4"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold">
-                  {i + 1}
-                </span>
-                <p className="font-medium">{s.title}</p>
-                <p className="text-sm text-neutral-400">{s.body}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="text-sm text-neutral-500">
-            No account and no sign-up. Payments settle on Solana; OyeChain never holds your money.
-          </p>
+          <SectionHeading id="how-heading">How it works</SectionHeading>
+          <CardGrid items={STEPS} numbered />
+        </section>
+
+        <section aria-labelledby="why-heading" className="flex flex-col gap-4">
+          <SectionHeading id="why-heading">Why you can trust it</SectionHeading>
+          <CardGrid items={PROMISES} />
         </section>
 
         <section
@@ -170,6 +246,23 @@ export default function Home() {
           <footer className="border-t border-neutral-800 px-4 py-3">
             <CoinGeckoAttribution />
           </footer>
+        </section>
+
+        <section aria-labelledby="faq-heading" className="flex flex-col gap-4">
+          <SectionHeading id="faq-heading">Questions</SectionHeading>
+          <div className="flex flex-col divide-y divide-neutral-900 rounded-2xl border border-neutral-800 bg-neutral-950">
+            {FAQ.map((f) => (
+              <details key={f.q} className="group px-4 py-3">
+                <summary className="cursor-pointer list-none font-medium marker:hidden">
+                  <span className="mr-2 inline-block text-neutral-500 transition group-open:rotate-90">
+                    ›
+                  </span>
+                  {f.q}
+                </summary>
+                <p className="mt-2 text-sm text-neutral-400">{f.a}</p>
+              </details>
+            ))}
+          </div>
         </section>
 
         <p className="text-xs leading-relaxed text-neutral-500">

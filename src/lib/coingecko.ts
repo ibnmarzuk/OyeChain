@@ -181,3 +181,40 @@ export async function getSolanaTokens(mints: string[]): Promise<OnchainToken[]> 
   }
   return out;
 }
+
+export type TokenSafety = {
+  mintAuthority: boolean | null; // creator can still create more tokens
+  freezeAuthority: boolean | null; // creator can freeze holders' tokens
+  top10HoldersPct: number | null;
+  holderCount: number | null;
+};
+
+type OnchainInfo = {
+  data?: {
+    attributes?: {
+      mint_authority?: string | null;
+      freeze_authority?: string | null;
+      holders?: {
+        count?: number | null;
+        distribution_percentage?: { top_10?: string | null } | null;
+      } | null;
+    };
+  };
+};
+
+const yesNo = (s: string | null | undefined) => (s === "yes" ? true : s === "no" ? false : null);
+
+// Token security data from CoinGecko's onchain token info endpoint. Fields
+// can be missing for new tokens or on some plans, so every one is optional.
+export async function getTokenSafety(mint: string): Promise<TokenSafety> {
+  "use cache";
+  cacheLife({ stale: 600, revalidate: 600, expire: 86400 });
+  const res = await cg<OnchainInfo>(`/onchain/networks/solana/tokens/${mint}/info`);
+  const a = res.data?.attributes;
+  return {
+    mintAuthority: yesNo(a?.mint_authority),
+    freezeAuthority: yesNo(a?.freeze_authority),
+    top10HoldersPct: num(a?.holders?.distribution_percentage?.top_10),
+    holderCount: a?.holders?.count ?? null,
+  };
+}

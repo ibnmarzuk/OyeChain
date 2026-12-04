@@ -51,6 +51,9 @@ export type PaymentQuote = {
 
 const SOL_FEE_RESERVE = BigInt(0.01 * LAMPORTS_PER_SOL);
 const COMPUTE_LIMIT_FALLBACK = 400_000;
+const PACKET_LIMIT = 1232;
+// Jupiter maxAccounts caps to try, largest (best price) first.
+const ACCOUNT_TIERS = [48, 32, 24];
 
 function toIx(ix: JupInstruction): TransactionInstruction {
   return new TransactionInstruction({
@@ -127,62 +130,13 @@ export async function buildPaymentTransaction(
     );
   }
 
-  const ixs: TransactionInstruction[] = [];
-  let lookups: AddressLookupTableAccount[] = [];
-  let inAmount = amount;
-  let expectedOut = amount;
-  let priceImpactPct = 0;
-
-  if (inputMint !== USDC_MINT) {
-    // First guess from CoinGecko's price, then let Jupiter's quote correct it.
-    const usdNeeded = fromBaseUnits(amount, USDC_DECIMALS) * 1.02;
-    inAmount = toBaseUnits(usdNeeded / token.priceUsd, token.decimals);
-    let build: JupBuild | null = null;
-    for (let i = 0; i < 3; i++) {
-      try {
-        build = await buildSwap({
-          inputMint,
-          outputMint: USDC_MINT,
-          amount: inAmount,
-          taker: payerAddress,
-        });
-      } catch {
-        throw new PaymentError(
-          `No swap route from ${token.symbol} to USDC right now. Try another token.`,
-          "NO_ROUTE",
-        );
-      }
-      const minOut = BigInt(build.otherAmountThreshold);
-      if (minOut >= amount) break;
-      inAmount = scaleInput(inAmount, minOut, amount);
-      build = null;
-    }
-    if (!build) {
-      throw new PaymentError(
-        `Not enough ${token.symbol} liquidity to cover this amount.`,
-        "NO_ROUTE",
-      );
-    }
-    inAmount = BigInt(build.inAmount);
-    expectedOut = BigInt(build.outAmount);
-    priceImpactPct = Number(build.priceImpactPct) * 100;
-
-    ixs.push(
-      ...build.computeBudgetInstructions.map(toIx).filter((ix) => !isComputeLimitIx(ix)),
-      createAssociatedTokenAccountIdempotentInstruction(payer, payerAta, payer, usdc),
-      ...build.setupInstructions.map(toIx),
-      toIx(build.swapInstruction),
-      ...(build.cleanupInstruction ? [toIx(build.cleanupInstruction)] : []),
-      ...build.otherInstructions.map(toIx),
-    );
-    lookups = lookupTables(build.addressesByLookupTableAddress);
-  }
-
   const balance = await balanceOf(payer, inputMint);
-  const needed = inputMint === WSOL_MINT ? inAmount + SOL_FEE_RESERVE : inAmount;
-  if (balance < needed) {
-    throw new PaymentError(`Not enough ${token.symbol} in this wallet.`, "INSUFFICIENT_BALANCE");
-  }
+  const ensureBalance = (spend: bigint) => {
+    const needed = inputMint === WSOL_MINT ? spend + SOL_FEE_RESERVE : spend;
+    if (balance < needed) {
+      throw new PaymentError(`Not enough ${token.symbol} in this wallet.`, "INSUFFICIENT_BALANCE");
+    }
+  };
 
   const transfer = createTransferCheckedInstruction(
     payerAta,
@@ -194,13 +148,17 @@ export async function buildPaymentTransaction(
   );
   // Solana Pay: the reference rides along as a read-only, non-signer key.
   transfer.keys.push({ pubkey: reference, isSigner: false, isWritable: false });
-  ixs.push(
+  const payIxs = [
     createAssociatedTokenAccountIdempotentInstruction(payer, merchantAta, merchant, usdc),
     transfer,
-  );
+  ];
 
   const { blockhash } = await conn.getLatestBlockhash("confirmed");
-  const compile = (limit: number) => {
+  const compile = (
+    ixs: TransactionInstruction[],
+    lookups: AddressLookupTableAccount[],
+    limit: number,
+  ) => {
     const message = new TransactionMessage({
       payerKey: payer,
       recentBlockhash: blockhash,
@@ -208,9 +166,139 @@ export async function buildPaymentTransaction(
     }).compileToV0Message(lookups);
     return new VersionedTransaction(message);
   };
+  // web3.js throws while serializing anything over the 1232-byte packet limit.
+  const trySerialize = (tx: VersionedTransaction): Uint8Array | null => {
+    try {
+      const bytes = tx.serialize();
+      return bytes.length <= PACKET_LIMIT ? bytes : null;
+    } catch {
+      return null;
+    }
+  };
 
-  let tx = compile(1_400_000);
-  const sim = await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
+  // Direct USDC: no swap, one attempt.
+  if (inputMint === USDC_MINT) {
+    ensureBalance(amount);
+    const tx = await simulateAndFinalize(payIxs, [], compile, trySerialize);
+    return { transaction: tx, quote: makeQuote(amount, amount, 0) };
+  }
+
+  // Swap path. Big routes can overflow one transaction, so step down the
+  // account cap until it fits. A route that fails simulation (usually the
+  // price moved past slippage between quote and simulate) gets one re-quote.
+  let tooLarge = false;
+  let simFailed = false;
+  for (const maxAccounts of ACCOUNT_TIERS) {
+    for (let requote = 0; requote < 2; requote++) {
+      const build = await quoteCovering(maxAccounts);
+      const inAmount = BigInt(build.inAmount);
+      ensureBalance(inAmount);
+      const ixs = [
+        ...build.computeBudgetInstructions.map(toIx).filter((ix) => !isComputeLimitIx(ix)),
+        createAssociatedTokenAccountIdempotentInstruction(payer, payerAta, payer, usdc),
+        ...build.setupInstructions.map(toIx),
+        toIx(build.swapInstruction),
+        ...(build.cleanupInstruction ? [toIx(build.cleanupInstruction)] : []),
+        ...build.otherInstructions.map(toIx),
+        ...payIxs,
+      ];
+      const lookups = lookupTables(build.addressesByLookupTableAddress);
+      if (!trySerialize(compile(ixs, lookups, 1_400_000))) {
+        tooLarge = true;
+        break; // next, smaller tier
+      }
+      try {
+        const tx = await simulateAndFinalize(ixs, lookups, compile, trySerialize);
+        return {
+          transaction: tx,
+          quote: makeQuote(
+            inAmount,
+            BigInt(build.outAmount),
+            Number(build.priceImpactPct) * 100,
+          ),
+        };
+      } catch (err) {
+        if (!(err instanceof PaymentError) || err.code !== "SIMULATION_FAILED") throw err;
+        simFailed = true;
+      }
+    }
+    if (simFailed) break; // the route fit; a smaller one won't fix a failing swap
+  }
+  if (simFailed) {
+    throw new PaymentError(
+      "This payment would fail onchain right now. Try again or pick another token.",
+      "SIMULATION_FAILED",
+    );
+  }
+  throw new PaymentError(
+    tooLarge
+      ? `The ${token.symbol} swap route is too complex for one transaction. Try another token.`
+      : `No swap route from ${token.symbol} to USDC right now. Try another token.`,
+    tooLarge ? "TOO_LARGE" : "NO_ROUTE",
+  );
+
+  // Quote enough input that the swap's guaranteed minimum covers `amount`:
+  // first guess from CoinGecko's price, then let Jupiter's quote correct it.
+  async function quoteCovering(maxAccounts: number): Promise<JupBuild> {
+    const usdNeeded = fromBaseUnits(amount, USDC_DECIMALS) * 1.02;
+    let inAmount = toBaseUnits(usdNeeded / token!.priceUsd!, token!.decimals);
+    for (let i = 0; i < 3; i++) {
+      let build: JupBuild;
+      try {
+        build = await buildSwap({
+          inputMint,
+          outputMint: USDC_MINT,
+          amount: inAmount,
+          taker: payerAddress,
+          maxAccounts,
+        });
+      } catch {
+        throw new PaymentError(
+          `No swap route from ${token!.symbol} to USDC right now. Try another token.`,
+          "NO_ROUTE",
+        );
+      }
+      const minOut = BigInt(build.otherAmountThreshold);
+      if (minOut >= amount) return build;
+      inAmount = scaleInput(inAmount, minOut, amount);
+    }
+    throw new PaymentError(
+      `Not enough ${token!.symbol} liquidity to cover this amount.`,
+      "NO_ROUTE",
+    );
+  }
+
+  function makeQuote(inAmount: bigint, expectedOut: bigint, priceImpactPct: number): PaymentQuote {
+    return {
+      inputMint,
+      inputSymbol: token!.symbol,
+      inputDecimals: token!.decimals,
+      inAmount: inAmount.toString(),
+      usdcAmount: amount.toString(),
+      expectedUsdcOut: expectedOut.toString(),
+      inputMarketValueNgn:
+        fromBaseUnits(inAmount, token!.decimals) * token!.priceUsd! * ngnPerUsd,
+      priceImpactPct,
+    };
+  }
+}
+
+/** Simulate at max compute, then recompile with a tight limit. */
+async function simulateAndFinalize(
+  ixs: TransactionInstruction[],
+  lookups: AddressLookupTableAccount[],
+  compile: (
+    ixs: TransactionInstruction[],
+    lookups: AddressLookupTableAccount[],
+    limit: number,
+  ) => VersionedTransaction,
+  trySerialize: (tx: VersionedTransaction) => Uint8Array | null,
+): Promise<string> {
+  const conn = getConnection();
+  const sim = await conn.simulateTransaction(compile(ixs, lookups, 1_400_000), {
+    sigVerify: false,
+    replaceRecentBlockhash: true,
+  });
   if (sim.value.err) {
     console.error("[oyechain] simulation failed", sim.value.err, sim.value.logs?.slice(-8));
     throw new PaymentError(
@@ -219,25 +307,9 @@ export async function buildPaymentTransaction(
     );
   }
   const used = sim.value.unitsConsumed;
-  tx = compile(used ? Math.ceil(used * 1.2) + 1_000 : COMPUTE_LIMIT_FALLBACK);
-
-  const serialized = tx.serialize();
-  if (serialized.length > 1232) {
-    throw new PaymentError("This route is too complex for one transaction.", "TOO_LARGE");
-  }
-
-  return {
-    transaction: Buffer.from(serialized).toString("base64"),
-    quote: {
-      inputMint,
-      inputSymbol: token.symbol,
-      inputDecimals: token.decimals,
-      inAmount: inAmount.toString(),
-      usdcAmount: amount.toString(),
-      expectedUsdcOut: expectedOut.toString(),
-      inputMarketValueNgn:
-        fromBaseUnits(inAmount, token.decimals) * token.priceUsd * ngnPerUsd,
-      priceImpactPct,
-    },
-  };
+  const bytes = trySerialize(
+    compile(ixs, lookups, used ? Math.ceil(used * 1.2) + 1_000 : COMPUTE_LIMIT_FALLBACK),
+  );
+  if (!bytes) throw new PaymentError("This route is too complex for one transaction.", "TOO_LARGE");
+  return Buffer.from(bytes).toString("base64");
 }

@@ -8,5 +8,10 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./test/empty.ts", import.meta.url)),
     },
   },
-  test: { environment: "node", include: ["test/**/*.test.ts"] },
+  test: {
+    environment: "node",
+    // `npm run test:live` hits real CoinGecko, Jupiter and mainnet RPC.
+    include: [process.env.LIVE ? "test/live/**/*.live.test.ts" : "test/*.test.ts"],
+    fileParallelism: !process.env.LIVE,
+  },
 });

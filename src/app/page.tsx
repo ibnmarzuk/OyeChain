@@ -1,5 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { getNairaQuotes, type NairaQuote } from "@/lib/coingecko";
 import { formatNaira, formatPercent, formatUsd } from "@/lib/format";
@@ -78,10 +80,24 @@ async function PriceRows() {
 
 export default function Home() {
   return (
+    <>
+    <SiteHeader />
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-10">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">OyeChain</h1>
-        <p className="text-neutral-400">Crypto prices in naira.</p>
+      <header className="flex flex-col gap-3">
+        <h1 className="text-4xl font-bold tracking-tight">
+          Price in naira. Get paid in any Solana token.
+        </h1>
+        <p className="text-neutral-400">
+          Make a payment link in naira. Your customer pays with SOL, BONK, JUP or almost any
+          token they hold, and you receive the exact amount in USDC, settled on Solana in
+          seconds.
+        </p>
+        <Link
+          href="/request/new"
+          className="self-start rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500"
+        >
+          Create a payment link
+        </Link>
       </header>
 
       <section
@@ -111,5 +127,6 @@ export default function Home() {
         exchanges are often different, so check before you trade.
       </p>
     </main>
+    </>
   );
 }

@@ -70,3 +70,87 @@ export async function getNairaQuotes(ids: string[]): Promise<NairaQuote[]> {
     ];
   });
 }
+
+type ExchangeRates = { rates: Record<string, { value: number }> };
+
+// Naira per US dollar, derived from CoinGecko's BTC-based exchange rates.
+export async function getNgnPerUsd(): Promise<number> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  const { rates } = await cg<ExchangeRates>("/exchange_rates");
+  const ngn = rates.ngn?.value;
+  const usd = rates.usd?.value;
+  if (!(ngn > 0) || !(usd > 0)) throw new Error("NGN/USD rate unavailable");
+  return ngn / usd;
+}
+
+// Naira per 1 USDC at market rate. This is what payment links lock in.
+export async function getUsdcNgnRate(): Promise<number> {
+  const [q] = await getNairaQuotes(["usd-coin"]);
+  if (!q) throw new Error("USDC/NGN rate unavailable");
+  return q.ngn;
+}
+
+export type OnchainToken = {
+  mint: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  imageUrl: string | null;
+  priceUsd: number | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  coingeckoId: string | null;
+};
+
+type OnchainMulti = {
+  data: Array<{
+    attributes: {
+      address: string;
+      name: string;
+      symbol: string;
+      decimals: number;
+      image_url: string | null;
+      price_usd: string | null;
+      total_reserve_in_usd: string | null;
+      volume_usd?: { h24?: string | null };
+      coingecko_coin_id: string | null;
+    };
+  }>;
+};
+
+const num = (s: string | null | undefined) => {
+  const n = s == null ? NaN : Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+
+const ONCHAIN_BATCH = 30; // Demo plan limit for multi-address lookups
+
+// Long-tail token data from CoinGecko's onchain (GeckoTerminal) endpoints:
+// works for any Solana mint with a DEX pool, not just listed coins.
+export async function getSolanaTokens(mints: string[]): Promise<OnchainToken[]> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  const unique = [...new Set(mints)];
+  const out: OnchainToken[] = [];
+  for (let i = 0; i < unique.length; i += ONCHAIN_BATCH) {
+    const batch = unique.slice(i, i + ONCHAIN_BATCH);
+    const res = await cg<OnchainMulti>(
+      `/onchain/networks/solana/tokens/multi/${batch.join(",")}`,
+    );
+    for (const { attributes: a } of res.data ?? []) {
+      out.push({
+        mint: a.address,
+        name: a.name,
+        symbol: a.symbol,
+        decimals: a.decimals,
+        imageUrl: a.image_url && a.image_url !== "missing.png" ? a.image_url : null,
+        priceUsd: num(a.price_usd),
+        liquidityUsd: num(a.total_reserve_in_usd),
+        volume24hUsd: num(a.volume_usd?.h24),
+        coingeckoId: a.coingecko_coin_id,
+      });
+    }
+  }
+  return out;
+}

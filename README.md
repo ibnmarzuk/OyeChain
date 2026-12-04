@@ -4,6 +4,8 @@
 
 A merchant makes a payment link in naira, say ₦5,000 for jollof rice. The customer opens it on their phone and pays with whatever they hold: SOL, BONK, JUP, WIF, or almost any Solana token. The merchant receives the exact amount in USDC, settled on Solana mainnet in seconds.
 
+**Live app:** https://oyechain.vercel.app · MIT licensed
+
 Data by [CoinGecko API](https://www.coingecko.com/en/api). Built for the CoinGecko API hackathon on Solana, Consumer Apps track.
 
 ## Why

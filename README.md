@@ -1,27 +1,73 @@
 # OyeChain
 
-Live crypto prices in naira, plus USDC payment requests priced in naira that settle on Solana.
+**Price in naira. Get paid in any Solana token.**
 
-Built for the CoinGecko API hackathon on Solana (Consumer Apps track).
+A merchant makes a payment link in naira, say ₦5,000 for jollof rice. The customer opens it on their phone and pays with whatever they hold: SOL, BONK, JUP, WIF, or almost any Solana token. The merchant receives the exact amount in USDC, settled on Solana mainnet in seconds.
 
-Data by [CoinGecko API](https://www.coingecko.com/en/api).
+Data by [CoinGecko API](https://www.coingecko.com/en/api). Built for the CoinGecko API hackathon on Solana, Consumer Apps track.
 
-## Naira rate
+## Why
 
-Naira prices come from CoinGecko's `ngn` quote, which is a market rate. P2P desk and exchange rates in Nigeria are often different, and the app labels the rate as such.
+Nigerians think in naira, but crypto wallets show dollars and token amounts. Asking a customer to "send 3.69 USDC" means they need USDC. OyeChain lets the customer pay with what they already have, and the merchant still gets a stable amount.
 
-## Run locally
+## How it works
+
+1. **Merchant** enters a naira amount and their wallet address. OyeChain locks the USDC amount at CoinGecko's live USDC/NGN market rate and shows a QR code and a shareable link.
+2. **Customer** opens the link and connects a wallet. OyeChain reads their balances and values every token in naira using CoinGecko's onchain token data, which covers long-tail tokens with a DEX pool, not just listed coins.
+3. The customer picks a token. OyeChain builds **one transaction** that:
+   - swaps the token to USDC through Jupiter, a little more than needed, into the customer's own wallet, then
+   - transfers the **exact** USDC amount to the merchant, tagged with a Solana Pay reference key.
+
+   If the swap comes up short, the transfer fails and the whole transaction reverts, so the merchant is never underpaid. Leftover USDC stays with the customer.
+4. Both screens watch the reference key onchain and turn green when the payment lands.
+
+### Where CoinGecko data is used
+
+| Feature | Endpoint |
+|---|---|
+| Naira price board | `/simple/price` (`vs_currencies=ngn,usd`) |
+| USDC/NGN rate locked into each link | `/simple/price` (`usd-coin`) |
+| Naira value of any wallet token, logos, liquidity warnings | `/onchain/networks/solana/tokens/multi/{addresses}` |
+| NGN per USD | `/exchange_rates` |
+| First guess for swap size, "market value" shown before paying | onchain token price |
+
+### About the naira rate
+
+CoinGecko's NGN figure is a **market rate**. P2P desk and exchange rates in Nigeria are often different. The app labels every naira figure that way and doesn't claim otherwise.
+
+## Run it
+
+Requires Node 20+.
 
 ```bash
-cp .env.example .env.local   # then paste your CoinGecko API key
+git clone https://github.com/ibnmarzuk/OyeChain.git
+cd OyeChain
+cp .env.example .env.local   # add your keys, see below
 npm install
-npm run dev
+npm run dev                  # http://localhost:3000
 ```
 
-The CoinGecko key is read only on the server (`src/lib/coingecko.ts` imports `server-only`), so it never ships to the browser. `.env.local` is gitignored. Never commit a key.
+| Variable | Needed | Where to get it |
+|---|---|---|
+| `COINGECKO_API_KEY` | yes | Free Demo key: https://www.coingecko.com/en/api/pricing |
+| `JUPITER_API_KEY` | recommended | Free key: https://developers.jup.ag/portal |
+| `SOLANA_RPC_URL` | recommended | Any mainnet RPC, e.g. a free Helius endpoint |
 
-## Status
+To try a real payment you need two wallets, one for the merchant and one for the customer, and a few naira worth of any token plus a little SOL for fees in the customer wallet.
 
-- [x] Naira price board (CoinGecko `/simple/price`, cached 60s)
-- [ ] USDC payment request priced in naira (Solana Pay, mainnet)
-- [ ] Payment confirmation onchain
+```bash
+npm test          # unit tests: amounts, links, transaction building, verification
+npm run lint
+npm run build
+```
+
+## Security
+
+- API keys are read **only on the server** (`server-only` modules). The browser never talks to CoinGecko, Jupiter or the RPC directly.
+- `.env*` files are gitignored. Never commit a key.
+- Payment links carry no secrets. The merchant's page verifies payment onchain against its **own** copy of the link, so a customer editing their link can't fake a payment.
+- Every transaction is simulated on the server before the wallet is asked to sign.
+
+## Stack
+
+Next.js 16 (App Router), Tailwind, `@solana/web3.js`, `@solana/spl-token`, Solana wallet adapter, Jupiter Swap API v2 (`/build`), CoinGecko API.

@@ -34,6 +34,19 @@ describe("CoinGecko plan detection", () => {
     expect(header(1)["x-cg-pro-api-key"]).toBe("test-key");
   });
 
+  it("concurrent first calls both land on pro", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      new URL(url).host === "api.coingecko.com"
+        ? json(400, { error_code: 10010 })
+        : json(200, url.includes("exchange_rates") ? RATES : { data: [] }),
+    );
+    const { getNgnPerUsd, getSolanaTokens } = await import("@/lib/coingecko");
+    const [rate] = await Promise.all([getNgnPerUsd(), getSolanaTokens(["x"])]);
+    expect(rate).toBe(1366);
+    await getNgnPerUsd();
+    expect(hosts().at(-1)).toBe("pro-api.coingecko.com");
+  });
+
   it("stays on demo for a Demo key", async () => {
     fetchMock.mockImplementation(async () => json(200, RATES));
     const { getNgnPerUsd } = await import("@/lib/coingecko");

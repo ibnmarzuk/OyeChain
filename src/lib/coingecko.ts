@@ -36,10 +36,14 @@ async function cg<T>(path: string): Promise<T> {
     fetch(`${ENDPOINTS[p].base}${path}`, {
       headers: { accept: "application/json", [ENDPOINTS[p].header]: key },
     });
-  let res = await get(plan);
+  // Retry from the plan this request used, not the shared variable, so
+  // concurrent first calls can't flip each other back.
+  const tried = plan;
+  let res = await get(tried);
   if (!res.ok && !PINNED && (await wrongPlan(res))) {
-    plan = plan === "demo" ? "pro" : "demo";
-    res = await get(plan);
+    const other: Plan = tried === "demo" ? "pro" : "demo";
+    res = await get(other);
+    if (res.ok) plan = other;
   }
   if (!res.ok) {
     throw new Error(`CoinGecko responded ${res.status}`);

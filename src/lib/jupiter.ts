@@ -36,6 +36,8 @@ export async function buildSwap(params: {
   amount: bigint;
   taker: string;
   slippageBps?: number;
+  /** Cap on accounts the route may touch; lower means a smaller transaction. */
+  maxAccounts?: number;
 }): Promise<JupBuild> {
   const qs = new URLSearchParams({
     inputMint: params.inputMint,
@@ -43,7 +45,7 @@ export async function buildSwap(params: {
     amount: params.amount.toString(),
     taker: params.taker,
     slippageBps: String(params.slippageBps ?? 100),
-    maxAccounts: "48", // leave room for our own instructions
+    maxAccounts: String(params.maxAccounts ?? 48), // leave room for our own instructions
   });
   const headers: Record<string, string> = { accept: "application/json" };
   if (process.env.JUPITER_API_KEY) headers["x-api-key"] = process.env.JUPITER_API_KEY;

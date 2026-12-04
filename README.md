@@ -57,6 +57,7 @@ To try a real payment you need two wallets, one for the merchant and one for the
 
 ```bash
 npm test          # unit tests: amounts, links, transaction building, verification
+npm run test:live # real CoinGecko + Jupiter + mainnet simulation (needs COINGECKO_API_KEY; signs nothing)
 npm run lint
 npm run build
 ```

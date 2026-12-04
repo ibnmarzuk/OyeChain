@@ -154,6 +154,97 @@ describe("buildPaymentTransaction", () => {
     expect(quote.inputMarketValueNgn).toBeGreaterThan(0);
   });
 
+  const swapBuild = (accounts = 1) => async (p: { amount: bigint }) => ({
+    inputMint: BONK,
+    outputMint: USDC_MINT,
+    inAmount: p.amount.toString(),
+    outAmount: "3800000",
+    otherAmountThreshold: "3700000",
+    slippageBps: 100,
+    priceImpactPct: "0",
+    computeBudgetInstructions: [],
+    setupInstructions: [],
+    swapInstruction: {
+      programId: Keypair.generate().publicKey.toBase58(),
+      accounts: Array.from({ length: accounts }, () => ({
+        pubkey: Keypair.generate().publicKey.toBase58(),
+        isSigner: false,
+        isWritable: true,
+      })),
+      data: "AQ==",
+    },
+    cleanupInstruction: null,
+    otherInstructions: [],
+    addressesByLookupTableAddress: {},
+  });
+
+  it("steps down Jupiter's account cap when a route won't fit in one transaction", async () => {
+    buildSwap.mockImplementationOnce(swapBuild(60)).mockImplementationOnce(swapBuild(5));
+    const { transaction } = await buildPaymentTransaction(
+      request(),
+      Keypair.generate().publicKey.toBase58(),
+      BONK,
+    );
+    expect(transaction).toBeTruthy();
+    expect(buildSwap.mock.calls.map((c) => (c[0] as { maxAccounts: number }).maxAccounts)).toEqual([
+      48, 32,
+    ]);
+  });
+
+  it("reports TOO_LARGE when no route fits", async () => {
+    buildSwap.mockImplementation(swapBuild(60));
+    await expect(
+      buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK),
+    ).rejects.toMatchObject({ code: "TOO_LARGE" });
+    expect(sim).not.toHaveBeenCalled();
+  });
+
+  it("re-quotes once when the swap fails simulation (price moved)", async () => {
+    buildSwap.mockImplementation(swapBuild(5));
+    sim.mockResolvedValueOnce({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
+    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    expect(buildSwap).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after the re-quote also fails simulation", async () => {
+    buildSwap.mockImplementation(swapBuild(5));
+    sim.mockResolvedValue({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
+    await expect(
+      buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK),
+    ).rejects.toMatchObject({ code: "SIMULATION_FAILED" });
+    expect(buildSwap).toHaveBeenCalledTimes(2);
+  });
+
+  it("tries a smaller tier when the re-quote after a failed simulation is oversized", async () => {
+    buildSwap
+      .mockImplementationOnce(swapBuild(5))
+      .mockImplementationOnce(swapBuild(60))
+      .mockImplementationOnce(swapBuild(5));
+    sim.mockResolvedValueOnce({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
+    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    expect(buildSwap.mock.calls.map((c) => (c[0] as { maxAccounts: number }).maxAccounts)).toEqual([
+      48, 48, 32,
+    ]);
+  });
+
+  it("stamps the blockhash after quoting and simulating", async () => {
+    const order: string[] = [];
+    buildSwap.mockImplementation(async (p: { amount: bigint }) => {
+      order.push("quote");
+      return swapBuild(5)(p);
+    });
+    sim.mockImplementation(async () => {
+      order.push("simulate");
+      return { value: { err: null, unitsConsumed: 100_000, logs: [] } };
+    });
+    conn.getLatestBlockhash.mockImplementationOnce(async () => {
+      order.push("blockhash");
+      return { blockhash: Keypair.generate().publicKey.toBase58(), lastValidBlockHeight: 1 };
+    });
+    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    expect(order).toEqual(["quote", "simulate", "blockhash"]);
+  });
+
   it("refuses when simulation fails", async () => {
     sim.mockResolvedValueOnce({ value: { err: { InstructionError: [3, "x"] }, logs: [] } });
     await expect(

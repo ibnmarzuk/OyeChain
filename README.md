@@ -49,7 +49,7 @@ npm run dev                  # http://localhost:3000
 
 | Variable | Needed | Where to get it |
 |---|---|---|
-| `COINGECKO_API_KEY` | yes | Free Demo key: https://www.coingecko.com/en/api/pricing |
+| `COINGECKO_API_KEY` | yes | Demo (free) or Pro key: https://www.coingecko.com/en/api/pricing. The plan is detected automatically; set `COINGECKO_API_PLAN` to `demo` or `pro` to pin it. |
 | `JUPITER_API_KEY` | recommended | Free key: https://developers.jup.ag/portal |
 | `SOLANA_RPC_URL` | recommended | Any mainnet RPC, e.g. a free Helius endpoint |
 

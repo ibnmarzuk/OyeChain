@@ -81,4 +81,4 @@ Set `NEXT_PUBLIC_SOLANA_NETWORK=devnet` (and redeploy) to run the whole flow wit
 2. Get devnet SOL for fees at https://faucet.solana.com and devnet USDC at https://faucet.circle.com (choose Solana Devnet).
 3. Create a link with one wallet, pay it from another, and watch the merchant page turn to Paid.
 
-`NEXT_PUBLIC_USDC_MINT` overrides the devnet USDC mint if you want to use your own test token.
+`NEXT_PUBLIC_USDC_MINT` overrides the devnet USDC mint if you want to use your own test token. In devnet mode `SOLANA_RPC_URL` is ignored; set `SOLANA_DEVNET_RPC_URL` for a custom devnet RPC.

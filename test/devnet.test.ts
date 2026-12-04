@@ -3,6 +3,7 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { describe, expect, it, vi } from "vitest";
 
 vi.stubEnv("NEXT_PUBLIC_SOLANA_NETWORK", "devnet");
+vi.stubEnv("SOLANA_RPC_URL", "https://mainnet.example.com");
 
 const conn = {
   getLatestBlockhash: vi.fn(async () => ({
@@ -53,6 +54,11 @@ const request = () => ({
 });
 
 describe("devnet test mode", () => {
+  it("ignores a mainnet SOLANA_RPC_URL", async () => {
+    const real = await vi.importActual<typeof import("@/lib/solana/rpc")>("@/lib/solana/rpc");
+    expect(real.getConnection().rpcEndpoint).toBe("https://api.devnet.solana.com");
+  });
+
   it("uses devnet RPC, devnet USDC and devnet explorer links", () => {
     expect(c.IS_DEVNET).toBe(true);
     expect(c.USDC_MINT).toBe(c.DEVNET_USDC_MINT);

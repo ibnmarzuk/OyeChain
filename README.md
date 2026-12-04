@@ -53,7 +53,7 @@ All CoinGecko calls run on the server, so the key never reaches the browser. Eve
 
 - **Wallets:** customers connect Phantom, Solflare or any Solana wallet-adapter wallet. OyeChain reads their SOL, SPL and Token-2022 balances from Solana RPC.
 - **One atomic transaction per payment:** a Jupiter swap into the customer's own USDC account, then an exact SPL `transferChecked` of USDC to the merchant. If the swap comes up short, the transfer fails and the whole transaction reverts, so the merchant is never underpaid.
-- **Solana Pay:** each payment carries a unique reference key, and `/api/pay/transaction` follows the Solana Pay transaction-request shape, so phone wallets can scan the QR code.
+- **Solana Pay:** each payment carries a unique reference key. The merchant page shows two QR codes: a Solana Pay transaction request (`solana:https://…/api/pay/transaction?d=…`) for wallet scanners in Phantom, Solflare and others, which pays with USDC or falls back to SOL, and a plain page link for phone cameras, where the customer can pick any token.
 - **Verification onchain:** the merchant page finds the payment by its reference key and checks the amount, mint and recipient against its own copy of the link before it turns green.
 - **Safety:** every transaction is simulated on the server before the wallet is asked to sign, and fits Solana's 1,232-byte limit by asking Jupiter for smaller routes when needed.
 - **Free test mode:** a devnet build that uses Circle's devnet USDC. See below.

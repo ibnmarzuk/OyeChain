@@ -17,7 +17,13 @@ import { fromBaseUnits, scaleInput, toBaseUnits } from "@/lib/amounts";
 import { getNgnPerUsd, getSolanaTokens } from "@/lib/coingecko";
 import { buildSwap, type JupBuild, type JupInstruction } from "@/lib/jupiter";
 import type { PaymentRequest } from "@/lib/payment-link";
-import { IS_DEVNET, MAINNET_USDC_MINT, USDC_DECIMALS, USDC_MINT, WSOL_MINT } from "./constants";
+import {
+  IS_DEVNET,
+  MAINNET_USDC_MINT,
+  USDC_DECIMALS,
+  USDC_MINT,
+  WSOL_MINT,
+} from "./constants";
 import { getConnection } from "./rpc";
 
 export class PaymentError extends Error {
@@ -90,11 +96,27 @@ const isComputeLimitIx = (ix: TransactionInstruction) =>
 async function balanceOf(owner: PublicKey, mint: string): Promise<bigint> {
   const conn = getConnection();
   if (mint === WSOL_MINT) return BigInt(await conn.getBalance(owner));
-  const res = await conn.getParsedTokenAccountsByOwner(owner, { mint: new PublicKey(mint) });
+  const res = await conn.getParsedTokenAccountsByOwner(owner, {
+    mint: new PublicKey(mint),
+  });
   return res.value.reduce(
-    (sum, { account }) => sum + BigInt(account.data.parsed.info.tokenAmount.amount as string),
+    (sum, { account }) =>
+      sum + BigInt(account.data.parsed.info.tokenAmount.amount as string),
     0n,
   );
+}
+
+/**
+ * For wallet-app scans (Solana Pay transaction requests) the customer can't
+ * pick a token, so pick for them: USDC if they hold enough, otherwise SOL.
+ */
+export async function pickTokenForWalletScan(
+  req: PaymentRequest,
+  payerAddress: string,
+): Promise<string> {
+  if (IS_DEVNET) return USDC_MINT;
+  const usdc = await balanceOf(new PublicKey(payerAddress), USDC_MINT);
+  return usdc >= BigInt(req.usdc) ? USDC_MINT : WSOL_MINT;
 }
 
 /**
@@ -141,7 +163,10 @@ export async function buildPaymentTransaction(
   const ensureBalance = (spend: bigint) => {
     const needed = inputMint === WSOL_MINT ? spend + SOL_FEE_RESERVE : spend;
     if (balance < needed) {
-      throw new PaymentError(`Not enough ${token.symbol} in this wallet.`, "INSUFFICIENT_BALANCE");
+      throw new PaymentError(
+        `Not enough ${token.symbol} in this wallet.`,
+        "INSUFFICIENT_BALANCE",
+      );
     }
   };
 
@@ -156,7 +181,12 @@ export async function buildPaymentTransaction(
   // Solana Pay: the reference rides along as a read-only, non-signer key.
   transfer.keys.push({ pubkey: reference, isSigner: false, isWritable: false });
   const payIxs = [
-    createAssociatedTokenAccountIdempotentInstruction(payer, merchantAta, merchant, usdc),
+    createAssociatedTokenAccountIdempotentInstruction(
+      payer,
+      merchantAta,
+      merchant,
+      usdc,
+    ),
     transfer,
   ];
 
@@ -173,7 +203,10 @@ export async function buildPaymentTransaction(
     const message = new TransactionMessage({
       payerKey: payer,
       recentBlockhash: blockhash,
-      instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: limit }), ...ixs],
+      instructions: [
+        ComputeBudgetProgram.setComputeUnitLimit({ units: limit }),
+        ...ixs,
+      ],
     }).compileToV0Message(lookups);
     return new VersionedTransaction(message);
   };
@@ -206,8 +239,15 @@ export async function buildPaymentTransaction(
       const inAmount = BigInt(build.inAmount);
       ensureBalance(inAmount);
       const ixs = [
-        ...build.computeBudgetInstructions.map(toIx).filter((ix) => !isComputeLimitIx(ix)),
-        createAssociatedTokenAccountIdempotentInstruction(payer, payerAta, payer, usdc),
+        ...build.computeBudgetInstructions
+          .map(toIx)
+          .filter((ix) => !isComputeLimitIx(ix)),
+        createAssociatedTokenAccountIdempotentInstruction(
+          payer,
+          payerAta,
+          payer,
+          usdc,
+        ),
         ...build.setupInstructions.map(toIx),
         toIx(build.swapInstruction),
         ...(build.cleanupInstruction ? [toIx(build.cleanupInstruction)] : []),
@@ -221,7 +261,12 @@ export async function buildPaymentTransaction(
         break; // next, smaller tier
       }
       try {
-        const tx = await simulateAndFinalize(ixs, lookups, compile, trySerialize);
+        const tx = await simulateAndFinalize(
+          ixs,
+          lookups,
+          compile,
+          trySerialize,
+        );
         return {
           transaction: tx,
           quote: makeQuote(
@@ -231,7 +276,8 @@ export async function buildPaymentTransaction(
           ),
         };
       } catch (err) {
-        if (!(err instanceof PaymentError) || err.code !== "SIMULATION_FAILED") throw err;
+        if (!(err instanceof PaymentError) || err.code !== "SIMULATION_FAILED")
+          throw err;
         simFailed = tierSimFailed = true;
       }
     }
@@ -282,7 +328,11 @@ export async function buildPaymentTransaction(
     );
   }
 
-  function makeQuote(inAmount: bigint, expectedOut: bigint, priceImpactPct: number): PaymentQuote {
+  function makeQuote(
+    inAmount: bigint,
+    expectedOut: bigint,
+    priceImpactPct: number,
+  ): PaymentQuote {
     return {
       inputMint,
       inputSymbol: token!.symbol,
@@ -315,7 +365,11 @@ async function simulateAndFinalize(
     replaceRecentBlockhash: true,
   });
   if (sim.value.err) {
-    console.error("[oyechain] simulation failed", sim.value.err, sim.value.logs?.slice(-8));
+    console.error(
+      "[oyechain] simulation failed",
+      sim.value.err,
+      sim.value.logs?.slice(-8),
+    );
     throw new PaymentError(
       "This payment would fail onchain right now. Try again or pick another token.",
       "SIMULATION_FAILED",
@@ -331,6 +385,10 @@ async function simulateAndFinalize(
       blockhash,
     ),
   );
-  if (!bytes) throw new PaymentError("This route is too complex for one transaction.", "TOO_LARGE");
+  if (!bytes)
+    throw new PaymentError(
+      "This route is too complex for one transaction.",
+      "TOO_LARGE",
+    );
   return Buffer.from(bytes).toString("base64");
 }

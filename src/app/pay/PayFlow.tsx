@@ -2,12 +2,13 @@
 
 import { useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePaymentStatus, type Submitted } from "@/components/usePaymentStatus";
 import { WalletButton } from "@/components/WalletButton";
 import type { WalletToken } from "@/app/api/wallet/[address]/tokens/route";
 import { formatNaira } from "@/lib/format";
 import { explorerTxUrl, IS_DEVNET, USDC_MINT } from "@/lib/solana/constants";
+import type { TokenCheck } from "@/lib/token-check";
 
 type Quote = {
   inputSymbol: string;
@@ -51,6 +52,8 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
+  const [check, setCheck] = useState<{ mint: string; check: TokenCheck | null } | null>(null);
+  const selectedMint = useRef<string | null>(null);
   const status = usePaymentStatus(d, submitted, step === "sent" ? 2000 : 5000);
   const signature = submitted?.signature ?? null;
 
@@ -97,8 +100,22 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
 
   async function choose(token: WalletToken) {
     setSelected(token);
+    selectedMint.current = token.mint;
     setQuote(null);
     setStep("quoting");
+    if (check?.mint !== token.mint) {
+      setCheck(null);
+      // Runs alongside the quote; a failed check just isn't shown.
+      fetch(`/api/token-check/${token.mint}?d=${d}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          // Ignore a slow answer for a token the customer has since swapped out.
+          if (selectedMint.current === token.mint) {
+            setCheck({ mint: token.mint, check: data?.check ?? null });
+          }
+        })
+        .catch(() => {});
+    }
     try {
       await prepare(token);
       setStep("review");
@@ -264,11 +281,14 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
                 {quote.priceImpactPct > 1 && (
                   <span className="text-amber-400">
                     {" "}
-                    Price impact is {quote.priceImpactPct.toFixed(1)}%. A more liquid token will
-                    cost less.
+                    Swapping this much moves its price by about {quote.priceImpactPct.toFixed(1)}%,
+                    so you pay a bit more. SOL or USDC will cost less.
                   </span>
                 )}
               </p>
+            )}
+            {check?.mint === selected.mint && check.check && (
+              <TokenCheckBox symbol={selected.symbol} check={check.check} />
             )}
             <button
               onClick={pay}
@@ -331,7 +351,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
                   <p className="text-xs text-neutral-500 tabular-nums">
                     {t.uiAmount.toLocaleString("en-NG", { maximumFractionDigits: 4 })}
                     {t.lowLiquidity && t.valueNgn != null && (
-                      <span className="ml-2 text-amber-400">low liquidity</span>
+                      <span className="ml-2 text-amber-400">small market</span>
                     )}
                   </p>
                 </div>
@@ -346,6 +366,32 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+function TokenCheckBox({ symbol, check }: { symbol: string; check: TokenCheck }) {
+  const good = check.verdict === "good";
+  return (
+    <div
+      className={`rounded-xl border p-4 ${good ? "border-emerald-900 bg-emerald-950/30" : "border-amber-900 bg-amber-950/30"}`}
+    >
+      <p className={`text-sm font-medium ${good ? "text-emerald-400" : "text-amber-400"}`}>
+        {good ? `${symbol} looks fine to pay with` : `Check before paying with ${symbol}`}
+      </p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {check.lines.map((l) => (
+          <li key={l.text} className="flex gap-2 text-xs leading-relaxed text-neutral-400">
+            <span aria-hidden className={l.ok ? "text-emerald-400" : "text-amber-400"}>
+              {l.ok ? "✓" : "!"}
+            </span>
+            {l.text}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-neutral-600">
+        Checked with CoinGecko market data. The merchant always receives USDC.
+      </p>
     </div>
   );
 }

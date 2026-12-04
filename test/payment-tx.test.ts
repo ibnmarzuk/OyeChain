@@ -20,7 +20,15 @@ const conn = {
   simulateTransaction: sim,
   getBalance: vi.fn(async () => 5_000_000_000),
   getParsedTokenAccountsByOwner: vi.fn(async () => ({
-    value: [{ account: { data: { parsed: { info: { tokenAmount: { amount: "999999999999" } } } } } }],
+    value: [
+      {
+        account: {
+          data: {
+            parsed: { info: { tokenAmount: { amount: "999999999999" } } },
+          },
+        },
+      },
+    ],
   })),
 };
 vi.mock("@/lib/solana/rpc", () => ({ getConnection: () => conn }));
@@ -43,11 +51,18 @@ vi.mock("@/lib/coingecko", () => ({
 const buildSwap = vi.fn();
 vi.mock("@/lib/jupiter", () => ({ buildSwap: (p: unknown) => buildSwap(p) }));
 
-const { buildPaymentTransaction } = await import("@/lib/solana/payment-tx");
+const { buildPaymentTransaction, pickTokenForWalletScan } =
+  await import("@/lib/solana/payment-tx");
 
 const fakeIx = (programId: string, data: number[] = [9]) => ({
   programId,
-  accounts: [{ pubkey: Keypair.generate().publicKey.toBase58(), isSigner: false, isWritable: true }],
+  accounts: [
+    {
+      pubkey: Keypair.generate().publicKey.toBase58(),
+      isSigner: false,
+      isWritable: true,
+    },
+  ],
   data: Buffer.from(data).toString("base64"),
 });
 
@@ -78,7 +93,9 @@ const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 
 beforeEach(() => {
   sim.mockReset();
-  sim.mockResolvedValue({ value: { err: null, unitsConsumed: 100_000, logs: [] } });
+  sim.mockResolvedValue({
+    value: { err: null, unitsConsumed: 100_000, logs: [] },
+  });
   buildSwap.mockReset();
 });
 
@@ -86,12 +103,18 @@ describe("buildPaymentTransaction", () => {
   it("USDC payer: exact transfer to the merchant with the reference attached", async () => {
     const req = request();
     const payer = Keypair.generate().publicKey.toBase58();
-    const { transaction, quote } = await buildPaymentTransaction(req, payer, USDC_MINT);
+    const { transaction, quote } = await buildPaymentTransaction(
+      req,
+      payer,
+      USDC_MINT,
+    );
     const { tx, ixs } = decode(transaction);
 
     expect(tx.message.staticAccountKeys[0].toBase58()).toBe(payer); // fee payer
     expect(buildSwap).not.toHaveBeenCalled();
-    const transfer = ixs.find((i) => i.program === TOKEN_PROGRAM && i.data[0] === 12)!; // TransferChecked
+    const transfer = ixs.find(
+      (i) => i.program === TOKEN_PROGRAM && i.data[0] === 12,
+    )!; // TransferChecked
     expect(transfer).toBeDefined();
     const merchantAta = getAssociatedTokenAddressSync(
       new PublicKey(USDC_MINT),
@@ -105,7 +128,9 @@ describe("buildPaymentTransaction", () => {
 
     // compute limit = simulated units * 1.2 + 1000
     const limit = ixs.find(
-      (i) => i.program === ComputeBudgetProgram.programId.toBase58() && i.data[0] === 2,
+      (i) =>
+        i.program === ComputeBudgetProgram.programId.toBase58() &&
+        i.data[0] === 2,
     )!;
     expect(limit.data.readUInt32LE(1)).toBe(121_000);
   });
@@ -124,7 +149,10 @@ describe("buildPaymentTransaction", () => {
       priceImpactPct: "0.001",
       computeBudgetInstructions: [
         fakeIx(ComputeBudgetProgram.programId.toBase58(), [2, 0, 0, 1, 0]), // their limit: dropped
-        fakeIx(ComputeBudgetProgram.programId.toBase58(), [3, 1, 0, 0, 0, 0, 0, 0, 0]), // price: kept
+        fakeIx(
+          ComputeBudgetProgram.programId.toBase58(),
+          [3, 1, 0, 0, 0, 0, 0, 0, 0],
+        ), // price: kept
       ],
       setupInstructions: [],
       swapInstruction: fakeIx(swapProgram),
@@ -133,12 +161,23 @@ describe("buildPaymentTransaction", () => {
       addressesByLookupTableAddress: {},
     });
     buildSwap
-      .mockImplementationOnce(async (p: { amount: bigint }) => build(p.amount, "3000000"))
-      .mockImplementationOnce(async (p: { amount: bigint }) => build(p.amount, "3700000"));
+      .mockImplementationOnce(async (p: { amount: bigint }) =>
+        build(p.amount, "3000000"),
+      )
+      .mockImplementationOnce(async (p: { amount: bigint }) =>
+        build(p.amount, "3700000"),
+      );
 
-    const { transaction, quote } = await buildPaymentTransaction(req, payer, BONK);
+    const { transaction, quote } = await buildPaymentTransaction(
+      req,
+      payer,
+      BONK,
+    );
     expect(buildSwap).toHaveBeenCalledTimes(2);
-    const second = buildSwap.mock.calls[1][0] as { amount: bigint; taker: string };
+    const second = buildSwap.mock.calls[1][0] as {
+      amount: bigint;
+      taker: string;
+    };
     const first = buildSwap.mock.calls[0][0] as { amount: bigint };
     expect(second.amount).toBeGreaterThan(first.amount);
     expect(second.taker).toBe(payer);
@@ -154,63 +193,85 @@ describe("buildPaymentTransaction", () => {
     expect(quote.inputMarketValueNgn).toBeGreaterThan(0);
   });
 
-  const swapBuild = (accounts = 1) => async (p: { amount: bigint }) => ({
-    inputMint: BONK,
-    outputMint: USDC_MINT,
-    inAmount: p.amount.toString(),
-    outAmount: "3800000",
-    otherAmountThreshold: "3700000",
-    slippageBps: 100,
-    priceImpactPct: "0",
-    computeBudgetInstructions: [],
-    setupInstructions: [],
-    swapInstruction: {
-      programId: Keypair.generate().publicKey.toBase58(),
-      accounts: Array.from({ length: accounts }, () => ({
-        pubkey: Keypair.generate().publicKey.toBase58(),
-        isSigner: false,
-        isWritable: true,
-      })),
-      data: "AQ==",
-    },
-    cleanupInstruction: null,
-    otherInstructions: [],
-    addressesByLookupTableAddress: {},
-  });
+  const swapBuild =
+    (accounts = 1) =>
+    async (p: { amount: bigint }) => ({
+      inputMint: BONK,
+      outputMint: USDC_MINT,
+      inAmount: p.amount.toString(),
+      outAmount: "3800000",
+      otherAmountThreshold: "3700000",
+      slippageBps: 100,
+      priceImpactPct: "0",
+      computeBudgetInstructions: [],
+      setupInstructions: [],
+      swapInstruction: {
+        programId: Keypair.generate().publicKey.toBase58(),
+        accounts: Array.from({ length: accounts }, () => ({
+          pubkey: Keypair.generate().publicKey.toBase58(),
+          isSigner: false,
+          isWritable: true,
+        })),
+        data: "AQ==",
+      },
+      cleanupInstruction: null,
+      otherInstructions: [],
+      addressesByLookupTableAddress: {},
+    });
 
   it("steps down Jupiter's account cap when a route won't fit in one transaction", async () => {
-    buildSwap.mockImplementationOnce(swapBuild(60)).mockImplementationOnce(swapBuild(5));
+    buildSwap
+      .mockImplementationOnce(swapBuild(60))
+      .mockImplementationOnce(swapBuild(5));
     const { transaction } = await buildPaymentTransaction(
       request(),
       Keypair.generate().publicKey.toBase58(),
       BONK,
     );
     expect(transaction).toBeTruthy();
-    expect(buildSwap.mock.calls.map((c) => (c[0] as { maxAccounts: number }).maxAccounts)).toEqual([
-      48, 32,
-    ]);
+    expect(
+      buildSwap.mock.calls.map(
+        (c) => (c[0] as { maxAccounts: number }).maxAccounts,
+      ),
+    ).toEqual([48, 32]);
   });
 
   it("reports TOO_LARGE when no route fits", async () => {
     buildSwap.mockImplementation(swapBuild(60));
     await expect(
-      buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK),
+      buildPaymentTransaction(
+        request(),
+        Keypair.generate().publicKey.toBase58(),
+        BONK,
+      ),
     ).rejects.toMatchObject({ code: "TOO_LARGE" });
     expect(sim).not.toHaveBeenCalled();
   });
 
   it("re-quotes once when the swap fails simulation (price moved)", async () => {
     buildSwap.mockImplementation(swapBuild(5));
-    sim.mockResolvedValueOnce({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
-    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    sim.mockResolvedValueOnce({
+      value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] },
+    });
+    await buildPaymentTransaction(
+      request(),
+      Keypair.generate().publicKey.toBase58(),
+      BONK,
+    );
     expect(buildSwap).toHaveBeenCalledTimes(2);
   });
 
   it("gives up after the re-quote also fails simulation", async () => {
     buildSwap.mockImplementation(swapBuild(5));
-    sim.mockResolvedValue({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
+    sim.mockResolvedValue({
+      value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] },
+    });
     await expect(
-      buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK),
+      buildPaymentTransaction(
+        request(),
+        Keypair.generate().publicKey.toBase58(),
+        BONK,
+      ),
     ).rejects.toMatchObject({ code: "SIMULATION_FAILED" });
     expect(buildSwap).toHaveBeenCalledTimes(2);
   });
@@ -220,11 +281,19 @@ describe("buildPaymentTransaction", () => {
       .mockImplementationOnce(swapBuild(5))
       .mockImplementationOnce(swapBuild(60))
       .mockImplementationOnce(swapBuild(5));
-    sim.mockResolvedValueOnce({ value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] } });
-    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
-    expect(buildSwap.mock.calls.map((c) => (c[0] as { maxAccounts: number }).maxAccounts)).toEqual([
-      48, 48, 32,
-    ]);
+    sim.mockResolvedValueOnce({
+      value: { err: { InstructionError: [2, { Custom: 6001 }] }, logs: [] },
+    });
+    await buildPaymentTransaction(
+      request(),
+      Keypair.generate().publicKey.toBase58(),
+      BONK,
+    );
+    expect(
+      buildSwap.mock.calls.map(
+        (c) => (c[0] as { maxAccounts: number }).maxAccounts,
+      ),
+    ).toEqual([48, 48, 32]);
   });
 
   it("stamps the blockhash after quoting and simulating", async () => {
@@ -239,26 +308,70 @@ describe("buildPaymentTransaction", () => {
     });
     conn.getLatestBlockhash.mockImplementationOnce(async () => {
       order.push("blockhash");
-      return { blockhash: Keypair.generate().publicKey.toBase58(), lastValidBlockHeight: 1 };
+      return {
+        blockhash: Keypair.generate().publicKey.toBase58(),
+        lastValidBlockHeight: 1,
+      };
     });
-    await buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), BONK);
+    await buildPaymentTransaction(
+      request(),
+      Keypair.generate().publicKey.toBase58(),
+      BONK,
+    );
     expect(order).toEqual(["quote", "simulate", "blockhash"]);
   });
 
   it("refuses when simulation fails", async () => {
-    sim.mockResolvedValueOnce({ value: { err: { InstructionError: [3, "x"] }, logs: [] } });
+    sim.mockResolvedValueOnce({
+      value: { err: { InstructionError: [3, "x"] }, logs: [] },
+    });
     await expect(
-      buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), USDC_MINT),
+      buildPaymentTransaction(
+        request(),
+        Keypair.generate().publicKey.toBase58(),
+        USDC_MINT,
+      ),
     ).rejects.toMatchObject({ code: "SIMULATION_FAILED" });
   });
 
   it("refuses when the wallet can't cover it", async () => {
     conn.getParsedTokenAccountsByOwner.mockResolvedValueOnce({
-      value: [{ account: { data: { parsed: { info: { tokenAmount: { amount: "1" } } } } } }],
+      value: [
+        {
+          account: {
+            data: { parsed: { info: { tokenAmount: { amount: "1" } } } },
+          },
+        },
+      ],
     });
     await expect(
-      buildPaymentTransaction(request(), Keypair.generate().publicKey.toBase58(), USDC_MINT),
+      buildPaymentTransaction(
+        request(),
+        Keypair.generate().publicKey.toBase58(),
+        USDC_MINT,
+      ),
     ).rejects.toMatchObject({ code: "INSUFFICIENT_BALANCE" });
   });
 });
 
+describe("pickTokenForWalletScan", () => {
+  const payer = Keypair.generate().publicKey.toBase58();
+  const usdcBalance = (amount: string) =>
+    conn.getParsedTokenAccountsByOwner.mockResolvedValueOnce({
+      value: [
+        {
+          account: { data: { parsed: { info: { tokenAmount: { amount } } } } },
+        },
+      ],
+    });
+
+  it("uses USDC when the wallet holds enough", async () => {
+    usdcBalance("3688404");
+    expect(await pickTokenForWalletScan(request(), payer)).toBe(USDC_MINT);
+  });
+
+  it("falls back to SOL when USDC is short", async () => {
+    usdcBalance("100");
+    expect(await pickTokenForWalletScan(request(), payer)).toBe(WSOL_MINT);
+  });
+});

@@ -7,15 +7,26 @@ import { explorerTxUrl } from "@/lib/solana/constants";
 
 export function MerchantPanel({ d }: { d: string }) {
   const [payUrl, setPayUrl] = useState("");
-  const [qr, setQr] = useState("");
+  const [qrs, setQrs] = useState<{ wallet: string; camera: string } | null>(
+    null,
+  );
+  const [mode, setMode] = useState<"wallet" | "camera">("wallet");
   const [copied, setCopied] = useState(false);
   const status = usePaymentStatus(d);
 
   useEffect(() => {
     const url = `${window.location.origin}/pay?d=${d}`;
-    QRCode.toDataURL(url, { margin: 1, width: 560, errorCorrectionLevel: "M" }).then((img) => {
+    // Solana Pay transaction request: wallets' scanners only accept solana: links.
+    const walletLink = `solana:${encodeURIComponent(
+      `${window.location.origin}/api/pay/transaction?d=${d}`,
+    )}`;
+    const opts = { margin: 1, width: 560, errorCorrectionLevel: "M" as const };
+    Promise.all([
+      QRCode.toDataURL(walletLink, opts),
+      QRCode.toDataURL(url, opts),
+    ]).then(([wallet, camera]) => {
       setPayUrl(url);
-      setQr(img);
+      setQrs({ wallet, camera });
     });
   }, [d]);
 
@@ -40,16 +51,49 @@ export function MerchantPanel({ d }: { d: string }) {
 
   return (
     <div className="flex flex-col items-center gap-4 px-5 pb-6">
+      <div
+        role="tablist"
+        aria-label="How will they scan?"
+        className="flex rounded-full border border-neutral-800 p-1 text-sm"
+      >
+        {(
+          [
+            ["wallet", "Wallet app"],
+            ["camera", "Phone camera"],
+          ] as const
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`rounded-full px-4 py-1.5 transition ${mode === m ? "bg-emerald-600 font-semibold text-white" : "text-neutral-400 hover:text-white"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="rounded-2xl bg-white p-3">
-        {qr ? (
+        {qrs ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={qr} alt="QR code for the payment link" width={240} height={240} />
+          <img
+            src={qrs[mode]}
+            alt={
+              mode === "wallet"
+                ? "QR code to scan with a Solana wallet app"
+                : "QR code to open the payment page"
+            }
+            width={240}
+            height={240}
+          />
         ) : (
           <div className="h-60 w-60" />
         )}
       </div>
-      <p className="text-sm text-neutral-400">
-        Customer scans with their phone camera or wallet app
+      <p className="max-w-xs text-center text-sm text-neutral-400">
+        {mode === "wallet"
+          ? "Customer scans with the scanner in Phantom, Solflare or another Solana wallet. They pay with USDC, or SOL if they don't have enough USDC."
+          : "Customer scans with their phone camera and picks any token they hold on the payment page."}
       </p>
       <div className="flex gap-3">
         <button

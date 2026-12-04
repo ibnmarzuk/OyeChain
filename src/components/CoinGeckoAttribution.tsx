@@ -1,15 +1,17 @@
-// Hackathon rule: every screen that shows CoinGecko data must say so.
+// Every screen that shows CoinGecko data says so, using one of the text
+// forms in CoinGecko's attribution guide
+// (https://brand.coingecko.com/resources/attribution-guide), linked back.
 export function CoinGeckoAttribution() {
   return (
     <p className="text-xs text-neutral-500">
-      Data by{" "}
+      Price data by{" "}
       <a
         href="https://www.coingecko.com/en/api"
         target="_blank"
         rel="noopener noreferrer"
         className="underline hover:text-neutral-300"
       >
-        CoinGecko API
+        CoinGecko
       </a>
     </p>
   );

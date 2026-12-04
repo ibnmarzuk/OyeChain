@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "OyeChain: crypto prices in naira",
-  description: "Live crypto prices in naira, with USDC payments on Solana. Data by CoinGecko API.",
+  description: "Live crypto prices in naira, with USDC payments on Solana. Price data by CoinGecko.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

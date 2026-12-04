@@ -6,7 +6,15 @@ A merchant makes a payment link in naira, say ₦5,000 for jollof rice. The cust
 
 **Live app:** https://oyechain.vercel.app · MIT licensed
 
-Data by [CoinGecko API](https://www.coingecko.com/en/api). Built for the CoinGecko API hackathon on Solana, Consumer Apps track.
+Price data by [CoinGecko](https://www.coingecko.com/en/api). Built for the CoinGecko API hackathon on Solana, Consumer Apps track. Built from scratch during the hackathon: the first commit is 4 Dec 2026.
+
+| Landing page | Create a link | Merchant QR | Customer pays |
+|---|---|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Create a payment link in naira](docs/screenshots/create-link.png) | ![Merchant page with QR code](docs/screenshots/merchant-qr.png) | ![Customer payment page](docs/screenshots/customer-pay.png) |
+
+## Who it's for
+
+Nigerian freelancers, small sellers and creators who get paid in crypto but price their work in naira. Their customers often hold SOL or a meme coin, not USDC. OyeChain lets those customers pay with what they have, and the seller still gets the exact naira amount in a stable digital dollar.
 
 ## Why
 
@@ -23,17 +31,34 @@ Nigerians think in naira, but crypto wallets show dollars and token amounts. Ask
    If the swap comes up short, the transfer fails and the whole transaction reverts, so the merchant is never underpaid. Leftover USDC stays with the customer.
 4. Both screens watch the reference key onchain and turn green when the payment lands.
 
-### Where CoinGecko data is used
+## How CoinGecko API is used
+
+CoinGecko data drives every number a user sees, and it decides whether a token is a sensible way to pay.
 
 | Feature | Endpoint |
 |---|---|
-| Naira price board | `/simple/price` (`vs_currencies=ngn,usd`) |
+| Naira price board | `/simple/price` (`vs_currencies=ngn,usd`, 24h change) |
 | USDC/NGN rate locked into each link | `/simple/price` (`usd-coin`) |
-| Naira value of any wallet token, logos, liquidity warnings | `/onchain/networks/solana/tokens/multi/{addresses}` |
-| NGN per USD | `/exchange_rates` |
-| First guess for swap size, "market value" shown before paying | onchain token price |
+| NGN per USD, to value any token in naira | `/exchange_rates` |
+| Naira value and logo of every token in the customer's wallet, including long-tail tokens with only a DEX pool | `/onchain/networks/solana/tokens/multi/{addresses}` |
+| "Easy to swap" or "small market" check before paying, sized against the payment | onchain `total_reserve_in_usd` from the same call |
+| Creator-control check for small tokens: can the creator freeze it or make more, and do 10 wallets hold most of it | `/onchain/networks/solana/tokens/{address}/info` (`freeze_authority`, `mint_authority`, `holders`) |
+| First guess for swap size, and the "market value" shown before paying | onchain token price |
 
-### About the naira rate
+The token check is written for people new to crypto. It says "Easy to swap: about ₦3,494,844,000 of WIF is available to trade" or "Its creator can freeze this token, which could stop this payment from going through", never "liquidity" or "freeze authority". The merchant always receives USDC, so the check is there to protect the customer from a costly or failed swap. Logic: [`src/lib/token-check.ts`](src/lib/token-check.ts).
+
+All CoinGecko calls run on the server, so the key never reaches the browser. Every screen that shows CoinGecko data says "Price data by CoinGecko" with a link back.
+
+## How Solana is used
+
+- **Wallets:** customers connect Phantom, Solflare or any Solana wallet-adapter wallet. OyeChain reads their SOL, SPL and Token-2022 balances from Solana RPC.
+- **One atomic transaction per payment:** a Jupiter swap into the customer's own USDC account, then an exact SPL `transferChecked` of USDC to the merchant. If the swap comes up short, the transfer fails and the whole transaction reverts, so the merchant is never underpaid.
+- **Solana Pay:** each payment carries a unique reference key. The merchant page shows two QR codes: a Solana Pay transaction request (`solana:https://…/api/pay/transaction?d=…`) for wallet scanners in Phantom, Solflare and others, which pays with USDC or falls back to SOL, and a plain page link for phone cameras, where the customer can pick any token.
+- **Verification onchain:** the merchant page finds the payment by its reference key and checks the amount, mint and recipient against its own copy of the link before it turns green.
+- **Safety:** every transaction is simulated on the server before the wallet is asked to sign, and fits Solana's 1,232-byte limit by asking Jupiter for smaller routes when needed.
+- **Free test mode:** a devnet build that uses Circle's devnet USDC. See below.
+
+## About the naira rate
 
 CoinGecko's NGN figure is a **market rate**. P2P desk and exchange rates in Nigeria are often different. The app labels every naira figure that way and doesn't claim otherwise.
 

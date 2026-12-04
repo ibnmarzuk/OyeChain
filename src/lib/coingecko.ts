@@ -202,7 +202,13 @@ type OnchainInfo = {
   };
 };
 
-const yesNo = (s: string | null | undefined) => (s === "yes" ? true : s === "no" ? false : null);
+// CoinGecko returns "yes"/"no" today (checked live on USDC and BONK). Any
+// other non-empty value, such as an authority address, counts as active.
+const yesNo = (s: string | null | undefined) => {
+  if (s == null || s === "" || s === "unknown") return null;
+  if (s === "no") return false;
+  return true;
+};
 
 // Token security data from CoinGecko's onchain token info endpoint. Fields
 // can be missing for new tokens or on some plans, so every one is optional.

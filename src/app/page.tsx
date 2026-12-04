@@ -81,17 +81,14 @@ async function PriceGrid() {
 
 const STEPS = [
   {
-    icon: Icon.link,
     title: "Create a link in naira",
     body: "Type the amount, like ₦5,000, and paste your Solana wallet address. You get a link and a QR code.",
   },
   {
-    icon: Icon.wallet,
     title: "Your customer pays with what they have",
     body: "They open the link, connect a wallet like Phantom and pick any token they hold: SOL, BONK, JUP, USDC and more.",
   },
   {
-    icon: Icon.check,
     title: "You receive the exact amount",
     body: "We change their token into digital dollars (USDC) in the same payment. Your page turns green the moment it lands.",
   },
@@ -205,7 +202,7 @@ function PrimaryButton({ children }: { children: ReactNode }) {
   return (
     <Link
       href="/request/new"
-      className="inline-flex items-center justify-center rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500"
+      className="inline-flex items-center justify-center rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500 active:scale-[0.97] transition"
     >
       {children}
     </Link>
@@ -364,6 +361,60 @@ function FlowDiagram() {
   );
 }
 
+/** Tiny picture of each step, drawn with the app's own UI pieces. */
+function StepVisual({ step }: { step: number }) {
+  const frame =
+    "flex h-28 flex-col justify-center gap-2 rounded-xl border border-neutral-800 bg-black p-3";
+  if (step === 0) {
+    return (
+      <div aria-hidden="true" className={frame}>
+        <div className="rounded-lg border border-neutral-800 px-3 py-1.5 text-lg font-semibold tabular-nums">
+          ₦ 5,000
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="flex-1 truncate rounded-full bg-emerald-950 px-3 py-1 text-xs text-emerald-300">
+            oyechain.vercel.app/pay?d=…
+          </span>
+          <span className="grid h-7 w-7 grid-cols-3 gap-px rounded bg-white p-1">
+            {[1, 0, 1, 0, 1, 0, 1, 1, 0].map((on, k) => (
+              <span key={k} className={on ? "bg-black" : "bg-white"} />
+            ))}
+          </span>
+        </div>
+      </div>
+    );
+  }
+  if (step === 1) {
+    return (
+      <div aria-hidden="true" className={frame}>
+        <div className="flex items-center gap-2">
+          {TOKENS.map((t, k) => (
+            <span
+              key={t.sym}
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white ${t.color} ${k === 0 ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-black" : "opacity-60"}`}
+            >
+              {t.sym[0]}
+            </span>
+          ))}
+        </div>
+        <div className="rounded-lg bg-emerald-600 py-1.5 text-center text-sm font-semibold text-white">
+          Pay ₦5,000
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div aria-hidden="true" className={`${frame} items-center`}>
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600 text-lg text-white">
+        ✓
+      </span>
+      <p className="text-sm font-semibold text-emerald-300">
+        Paid · +3.68 USDC
+      </p>
+    </div>
+  );
+}
+
 // ---------- Page ----------
 
 export default function Home() {
@@ -404,7 +455,7 @@ export default function Home() {
                 <PrimaryButton>Create a payment link</PrimaryButton>
                 <a
                   href="#how"
-                  className="inline-flex items-center justify-center rounded-full border border-neutral-700 px-6 py-3 font-semibold text-neutral-200 hover:border-neutral-500"
+                  className="inline-flex items-center justify-center rounded-full border border-neutral-700 px-6 py-3 font-semibold text-neutral-200 hover:border-neutral-500 active:scale-[0.97] transition"
                 >
                   See how it works
                 </a>
@@ -447,13 +498,11 @@ export default function Home() {
             {STEPS.map((s, i) => (
               <li
                 key={s.title}
-                className="relative rounded-2xl border border-neutral-800 bg-neutral-950 p-6"
+                className="relative flex flex-col rounded-2xl border border-neutral-800 bg-neutral-950 p-6 transition duration-200 hover:-translate-y-1 hover:border-emerald-800/70 hover:shadow-lg hover:shadow-emerald-950/40"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-950 text-emerald-300">
-                    {s.icon}
-                  </span>
-                  <span className="text-4xl font-bold text-neutral-800">
+                <StepVisual step={i} />
+                <div className="mt-5 flex items-center justify-between">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold">
                     {i + 1}
                   </span>
                 </div>
@@ -470,17 +519,25 @@ export default function Home() {
         >
           <ul className="grid gap-4 md:grid-cols-3">
             {AUDIENCE.map((a) => (
-              <li
-                key={a.title}
-                className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6"
-              >
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${a.tone}`}
+              <li key={a.title}>
+                <Link
+                  href="/request/new"
+                  className="group flex h-full flex-col rounded-2xl border border-neutral-800 bg-neutral-950 p-6 transition duration-200 hover:-translate-y-1 hover:border-emerald-800/70 hover:shadow-lg hover:shadow-emerald-950/40 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-emerald-500"
                 >
-                  {a.icon}
-                </span>
-                <p className="mt-3 text-lg font-semibold">{a.title}</p>
-                <p className="mt-2 text-neutral-400">{a.body}</p>
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${a.tone}`}
+                  >
+                    {a.icon}
+                  </span>
+                  <p className="mt-3 text-lg font-semibold">{a.title}</p>
+                  <p className="mt-2 flex-1 text-neutral-400">{a.body}</p>
+                  <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-emerald-400">
+                    Create your link
+                    <span className="transition group-hover:translate-x-1">
+                      →
+                    </span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -496,7 +553,7 @@ export default function Home() {
             {TRUST.map((t) => (
               <li
                 key={t.title}
-                className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6"
+                className="rounded-2xl border border-neutral-800 bg-black p-6 transition duration-200 hover:-translate-y-1 hover:border-emerald-800/70 hover:shadow-lg hover:shadow-emerald-950/40"
               >
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-950 text-emerald-300">
                   {t.icon}

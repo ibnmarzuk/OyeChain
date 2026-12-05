@@ -89,6 +89,21 @@ npm run lint
 npm run build
 ```
 
+## Testing and verification
+
+OyeChain includes automated checks for the core payment flow and developer workflow.
+
+| Command | What it checks |
+|---|---|
+| `npm test` | Unit tests for payment amounts, payment links, transaction construction and payment verification |
+| `npm run test:live` | Live integration checks against CoinGecko and Jupiter, including Solana mainnet transaction simulation |
+| `npm run lint` | Code quality and linting checks |
+| `npm run build` | Production build validation |
+
+The live integration test simulates transactions against mainnet but does not sign or broadcast payments. It is intended to validate integration behaviour without moving funds.
+
+These checks help contributors verify important parts of the payment flow before making changes and provide a starting point for extending test coverage as the project evolves.
+
 ## Security
 
 - API keys are read **only on the server** (`server-only` modules). The browser never talks to CoinGecko, Jupiter or the RPC directly.

@@ -8,6 +8,7 @@ import { formatNaira, formatPercent } from "@/lib/format";
 import { BOARD_TOKENS } from "@/lib/tokens";
 import { Icon, Mini } from "@/components/Icons";
 import { TokenLogo } from "@/components/TokenLogo";
+import { PhoneFrame } from "@/components/PhoneFrame";
 import { Logo } from "@/components/Logo";
 
 // ---------- Live prices (compact) ----------
@@ -285,54 +286,60 @@ function PhoneScreen() {
     { sym: "USDC", note: "Not enough", value: "₦2,700", ok: false },
   ];
   return (
-    <div className="relative z-10 w-[230px] rounded-[2.6rem] bg-[#1b1f1d] p-[7px] shadow-[0_30px_80px_rgba(15,23,18,0.35)] sm:w-[260px]">
-      <div className="relative overflow-hidden rounded-[2.2rem] bg-black px-4 pb-5 pt-9 text-neutral-100">
-        <span className="absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-[#1b1f1d]" />
-        <div className="flex items-center gap-1.5 text-[11px] font-bold">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" width={16} height={16} />
-          Oye<span className="-ml-1.5 text-emerald-400">Chain</span>
-        </div>
-        <p className="mt-4 text-center text-[11px] text-neutral-400">Jollof rice x2</p>
-        <p className="text-center text-3xl font-bold tracking-tight">₦5,000</p>
-        <p className="text-center text-[11px] text-neutral-400">= 3.68 USDC</p>
-        <p className="mt-1 text-center text-[9px] text-neutral-600">
-          Market rate, locked · Not a P2P rate
-        </p>
-        <p className="mt-3 text-[9px] font-medium uppercase tracking-wider text-neutral-500">
-          Pay with
-        </p>
-        <ul className="mt-1 divide-y divide-neutral-900">
-          {rows.map((r) => (
-            <li
-              key={r.sym}
-              className={`flex items-center justify-between py-1.5 ${r.ok ? "" : "opacity-40"}`}
-            >
-              <div className="flex items-center gap-2">
-                <TokenLogo
-                  symbol={r.sym}
-                  size={24}
-                  className={r.sym === "SOL" ? "ring-2 ring-emerald-400 ring-offset-1 ring-offset-black" : ""}
-                />
-                <div className="leading-tight">
-                  <p className="text-[11px] font-medium">{r.sym}</p>
-                  <p className="text-[9px] text-neutral-500">{r.note}</p>
-                </div>
-              </div>
-              <p className="text-[11px] tabular-nums">{r.value}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-2 rounded-lg border border-emerald-900 bg-emerald-950/50 px-2 py-1.5 text-[10px] text-emerald-300">
-          <span className="flex items-center gap-1">
-            <Mini.tick size={11} /> SOL looks fine to pay with
+    <PhoneFrame className="z-10 w-[224px] sm:w-[256px]">
+      <div className="flex h-full flex-col px-3 pb-5 pt-[44px] text-[#0f1712]">
+        <div className="flex items-center justify-between rounded-full bg-white py-1 pl-2.5 pr-1 shadow-sm">
+          <span className="flex items-center gap-1 text-[10px] font-bold">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icon.svg" alt="" width={14} height={14} />
+            Oye<span className="-ml-1 text-emerald-600">Chain</span>
+          </span>
+          <span className="rounded-full bg-[#0f1712] px-2 py-0.5 text-[8px] font-semibold text-white">
+            Get paid
           </span>
         </div>
-        <div className="mt-2 rounded-xl bg-emerald-600 py-2 text-center text-xs font-semibold text-white">
-          Pay ₦5,000
+        <div className="mt-2.5 flex flex-1 flex-col rounded-[1.4rem] bg-white px-3 py-3 shadow-[0_1px_2px_rgba(15,23,18,0.06)]">
+          <p className="text-center text-[10px] text-neutral-500">Jollof rice x2</p>
+          <p className="text-center text-[28px] font-bold leading-tight tracking-tight">₦5,000</p>
+          <p className="text-center text-[10px] text-neutral-500">= 3.68 USDC</p>
+          <p className="mt-0.5 text-center text-[8px] text-neutral-400">
+            Market rate, locked · Not a P2P rate
+          </p>
+          <p className="mt-3 text-[10px] font-semibold">Pay with</p>
+          <ul className="mt-1 divide-y divide-black/5">
+            {rows.map((r) => (
+              <li
+                key={r.sym}
+                className={`flex items-center justify-between py-1.5 ${r.ok ? "" : "opacity-40"}`}
+              >
+                <div className="flex items-center gap-2">
+                  <TokenLogo
+                    symbol={r.sym}
+                    size={22}
+                    className={r.sym === "SOL" ? "ring-2 ring-emerald-500 ring-offset-1" : ""}
+                  />
+                  <div className="leading-tight">
+                    <p className="text-[10px] font-semibold">{r.sym}</p>
+                    <p className="text-[8px] text-neutral-500">{r.note}</p>
+                  </div>
+                </div>
+                <p className="text-[10px] tabular-nums">{r.value}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-1 flex items-center justify-between border-t border-black/5 pt-2 text-[9px] text-neutral-500">
+            <span>Merchant receives</span>
+            <span className="font-semibold text-[#0f1712]">₦5,000 in USDC</span>
+          </div>
+          <div className="mt-2 flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[9px] font-medium text-emerald-700">
+            <Mini.tick size={10} /> SOL looks fine to pay with
+          </div>
+          <div className="mt-auto rounded-full bg-[#0f1712] py-2 text-center text-[11px] font-semibold text-white">
+            Pay ₦5,000
+          </div>
         </div>
       </div>
-    </div>
+    </PhoneFrame>
   );
 }
 
@@ -341,7 +348,7 @@ function HeroVisual() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto flex h-[480px] w-full max-w-[540px] items-center justify-center sm:h-[540px]"
+      className="relative mx-auto flex h-[520px] w-full max-w-[540px] items-center justify-center sm:h-[600px]"
     >
       {/* Dotted sphere */}
       <svg
@@ -404,7 +411,7 @@ function HeroVisual() {
           </>
         }
         sub="In the same payment"
-        className="hidden sm:-right-10 sm:top-[36%] sm:flex"
+        className="hidden sm:-right-10 sm:top-[26%] sm:flex"
       />
       <StatusCard
         icon={<Mini.shield size={15} />}
@@ -592,7 +599,7 @@ export default function Home() {
     <div className="relative flex flex-1 flex-col overflow-x-clip bg-[#f4f3ee] text-[#0f1712] [color-scheme:light]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-48 right-[-10%] h-[560px] w-[560px] rounded-full bg-emerald-300/25 blur-3xl"
+        className="pointer-events-none absolute -top-72 right-[-18%] h-[760px] w-[760px] rounded-full bg-[radial-gradient(circle,rgba(110,231,183,0.32)_0%,rgba(110,231,183,0.12)_40%,transparent_70%)]"
       />
       <LandingNav />
       <main className="flex-1">

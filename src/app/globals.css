@@ -28,3 +28,27 @@ body {
 .wallet-adapter-button-trigger:hover {
   background-color: #10b981 !important;
 }
+
+/* Landing page: scrolling chip rows. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+.marquee-reverse {
+  animation: marquee 46s linear infinite reverse;
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.float-y {
+  animation: float-y 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee, .marquee-reverse, .float-y {
+    animation: none;
+  }
+}

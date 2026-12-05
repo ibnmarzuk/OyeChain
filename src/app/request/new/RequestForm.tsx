@@ -41,7 +41,7 @@ export function RequestForm({ rate }: { rate: number | null }) {
     <form onSubmit={submit} className="flex flex-col gap-5 p-5">
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">How much, in naira?</span>
-        <div className="flex items-center rounded-xl border border-neutral-800 bg-black px-4 focus-within:border-emerald-600">
+        <div className="flex items-center rounded-xl border border-black/10 bg-[#f8f7f3] px-4 focus-within:border-emerald-600">
           <span className="text-2xl text-neutral-500">₦</span>
           <input
             inputMode="decimal"
@@ -66,7 +66,7 @@ export function RequestForm({ rate }: { rate: number | null }) {
           maxLength={60}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Jollof rice x2"
-          className="rounded-xl border border-neutral-800 bg-black px-4 py-3 outline-none focus:border-emerald-600"
+          className="rounded-xl border border-black/10 bg-[#f8f7f3] px-4 py-3 outline-none focus:border-emerald-600"
         />
       </label>
 
@@ -78,14 +78,14 @@ export function RequestForm({ rate }: { rate: number | null }) {
           onChange={(e) => setTo(e.target.value)}
           placeholder="Paste your wallet address"
           spellCheck={false}
-          className="rounded-xl border border-neutral-800 bg-black px-4 py-3 font-mono text-sm outline-none focus:border-emerald-600"
+          className="rounded-xl border border-black/10 bg-[#f8f7f3] px-4 py-3 font-mono text-sm outline-none focus:border-emerald-600"
         />
         <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500">
           {publicKey ? (
             <button
               type="button"
               onClick={() => setTo(publicKey.toBase58())}
-              className="rounded-lg border border-neutral-700 px-3 py-2 text-neutral-200 hover:border-emerald-600"
+              className="rounded-full border border-black/15 bg-white px-3 py-2 text-[#0f1712] hover:border-emerald-600"
             >
               Use my connected wallet
             </button>
@@ -98,12 +98,12 @@ export function RequestForm({ rate }: { rate: number | null }) {
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
       <button
         type="submit"
         disabled={busy || !(amount > 0) || !to}
-        className="rounded-xl bg-emerald-600 py-4 font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+        className="rounded-full bg-[#0f1712] py-4 font-semibold text-white hover:bg-black disabled:opacity-40"
       >
         {busy ? "Creating link…" : "Create payment link"}
       </button>

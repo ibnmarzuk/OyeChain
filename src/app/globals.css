@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #000000;
-  --foreground: #ededed;
-  color-scheme: dark;
+  --background: #f4f3ee;
+  --foreground: #0f1712;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -19,12 +19,75 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* Wallet adapter button, in OyeChain green. */
+/* Wallet adapter button: the same dark pill as the site's main buttons. */
 .wallet-adapter-button-trigger {
-  background-color: #059669 !important;
-  border-radius: 0.75rem !important;
+  background-color: #0f1712 !important;
+  border-radius: 9999px !important;
   font-family: inherit !important;
 }
 .wallet-adapter-button-trigger:hover {
-  background-color: #10b981 !important;
+  background-color: #000 !important;
+}
+
+/* Wallet picker modal, in the light theme. */
+.wallet-adapter-modal-wrapper {
+  background: #fff !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 18, 0.25) !important;
+  border-radius: 1.5rem !important;
+  font-family: inherit !important;
+}
+.wallet-adapter-modal-title,
+.wallet-adapter-modal-list .wallet-adapter-button,
+.wallet-adapter-modal-list-more {
+  color: #0f1712 !important;
+  font-family: inherit !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background-color: #f4f3ee !important;
+}
+.wallet-adapter-modal-list-more svg {
+  fill: #0f1712 !important;
+}
+.wallet-adapter-modal-button-close {
+  background: #f4f3ee !important;
+}
+.wallet-adapter-modal-button-close svg {
+  fill: #525252 !important;
+}
+.wallet-adapter-modal-overlay {
+  background: rgba(15, 23, 18, 0.45) !important;
+}
+.wallet-adapter-dropdown-list {
+  background: #fff !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 18, 0.15) !important;
+}
+.wallet-adapter-dropdown-list-item {
+  color: #0f1712 !important;
+}
+.wallet-adapter-dropdown-list-item:not([disabled]):hover {
+  background-color: #f4f3ee !important;
+}
+
+/* Landing page: scrolling chip rows. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+.marquee-reverse {
+  animation: marquee 46s linear infinite reverse;
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.float-y {
+  animation: float-y 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee, .marquee-reverse, .float-y {
+    animation: none;
+  }
 }

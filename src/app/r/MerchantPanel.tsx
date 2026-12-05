@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { usePaymentStatus } from "@/components/usePaymentStatus";
 import { explorerTxUrl } from "@/lib/solana/constants";
+import { Mini } from "@/components/Icons";
 
 export function MerchantPanel({
   d,
@@ -51,15 +52,15 @@ export function MerchantPanel({
   if (status.status === "paid") {
     return (
       <div className="flex flex-col items-center gap-3 px-5 pb-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-3xl">
-          ✓
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white">
+          <Mini.tick size={30} />
         </div>
         <p className="text-xl font-semibold">Paid</p>
         <a
           href={explorerTxUrl(status.signature)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-emerald-400 underline"
+          className="text-sm text-emerald-700 underline"
         >
           View transaction on Solscan
         </a>
@@ -72,7 +73,7 @@ export function MerchantPanel({
       <div
         role="tablist"
         aria-label="How will they scan?"
-        className="flex rounded-full border border-neutral-800 p-1 text-sm"
+        className="flex rounded-full border border-black/10 p-1 text-sm"
       >
         {(
           [
@@ -85,13 +86,13 @@ export function MerchantPanel({
             role="tab"
             aria-selected={mode === m}
             onClick={() => setMode(m)}
-            className={`rounded-full px-4 py-1.5 transition ${mode === m ? "bg-emerald-600 font-semibold text-white" : "text-neutral-400 hover:text-white"}`}
+            className={`rounded-full px-4 py-1.5 transition ${mode === m ? "bg-[#0f1712] font-semibold text-white" : "text-neutral-600 hover:text-[#0f1712]"}`}
           >
             {label}
           </button>
         ))}
       </div>
-      <div className="rounded-2xl bg-white p-3">
+      <div className="rounded-2xl border border-black/10 bg-white p-3">
         {qrs ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -108,13 +109,13 @@ export function MerchantPanel({
           <div className="h-60 w-60" />
         )}
       </div>
-      <p className="max-w-xs text-center text-sm text-neutral-400">
+      <p className="max-w-xs text-center text-sm text-neutral-600">
         {mode === "wallet"
           ? "Customer scans with the scanner in any Solana wallet, such as Phantom or Solflare, and pays in USDC. To pay with SOL or another token, use the Phone camera code."
           : "Customer scans with their phone camera and picks any token they hold on the payment page."}
       </p>
       {noUsdcAccount && (
-        <p className="max-w-xs rounded-xl border border-amber-900 bg-amber-950/40 px-3 py-2 text-center text-xs text-amber-300">
+        <p className="max-w-xs rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
           Your wallet hasn&apos;t received USDC before, so wallet scanners may
           refuse the first payment. Use the Phone camera code for it. After
           that, both codes work.
@@ -127,7 +128,7 @@ export function MerchantPanel({
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="rounded-lg border border-neutral-700 px-4 py-2 text-sm hover:border-emerald-600"
+          className="rounded-full border border-black/15 bg-white px-4 py-2 text-sm hover:border-emerald-600"
         >
           {copied ? "Copied" : "Copy link"}
         </button>
@@ -135,7 +136,7 @@ export function MerchantPanel({
           href={`https://wa.me/?text=${encodeURIComponent(`Pay me on OyeChain: ${payUrl}`)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-lg border border-neutral-700 px-4 py-2 text-sm hover:border-emerald-600"
+          className="rounded-full border border-black/15 bg-white px-4 py-2 text-sm hover:border-emerald-600"
         >
           Share on WhatsApp
         </a>

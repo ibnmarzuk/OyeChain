@@ -8,6 +8,6 @@ export const WalletButton = dynamic(
     import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
   {
     ssr: false,
-    loading: () => <div className="h-12 w-40 rounded-lg bg-neutral-900" />,
+    loading: () => <div className="h-12 w-40 rounded-lg bg-black/5" />,
   },
 );

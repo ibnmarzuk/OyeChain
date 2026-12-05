@@ -21,8 +21,11 @@ export default function NewRequestPage() {
       <SiteHeader />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
         <div>
-          <h1 className="text-2xl font-bold">Get paid in naira</h1>
-          <p className="mt-1 text-neutral-400">
+          <h1 className="text-4xl tracking-tight sm:text-5xl">
+            <span className="font-light">Get paid in </span>
+            <span className="font-bold">naira</span>
+          </h1>
+          <p className="mt-3 text-neutral-600">
             Set a price in naira. Your customer pays with any Solana token they hold. You
             receive the exact amount in USDC.
           </p>
@@ -31,8 +34,8 @@ export default function NewRequestPage() {
           <Suspense fallback={<p className="p-5 text-sm text-neutral-500">Loading…</p>}>
             <FormWithRate />
           </Suspense>
-          <footer className="border-t border-neutral-800 px-5 py-3">
-            <CoinGeckoAttribution />
+          <footer className="border-t border-black/10 px-5 py-3">
+            <CoinGeckoAttribution light />
           </footer>
         </Card>
       </main>

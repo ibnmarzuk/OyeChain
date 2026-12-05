@@ -16,9 +16,9 @@ async function Merchant({ searchParams }: { searchParams: PageProps<"/r">["searc
   const req = tryDecodeRequest(raw);
   if (!req || !raw) {
     return (
-      <p className="p-6 text-center text-neutral-400">
+      <p className="p-6 text-center text-neutral-600">
         This payment link is broken.{" "}
-        <Link href="/request/new" className="text-emerald-400 underline">
+        <Link href="/request/new" className="text-emerald-700 underline">
           Create a new one
         </Link>
       </p>
@@ -45,8 +45,8 @@ export default function MerchantPage(props: PageProps<"/r">) {
           <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
             <Merchant searchParams={props.searchParams} />
           </Suspense>
-          <footer className="border-t border-neutral-800 px-5 py-3">
-            <CoinGeckoAttribution />
+          <footer className="border-t border-black/10 px-5 py-3">
+            <CoinGeckoAttribution light />
           </footer>
         </Card>
         <p className="text-center text-xs text-neutral-500">

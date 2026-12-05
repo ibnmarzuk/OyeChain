@@ -165,16 +165,16 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
   if (status.status === "paid") {
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-3xl">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-3xl text-white">
           ✓
         </div>
         <p className="text-xl font-semibold">Payment complete</p>
-        <p className="text-sm text-neutral-400">The merchant has received {formatNaira(ngn)} in USDC.</p>
+        <p className="text-sm text-neutral-600">The merchant has received {formatNaira(ngn)} in USDC.</p>
         <a
           href={explorerTxUrl(status.signature)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-emerald-400 underline"
+          className="text-sm text-emerald-700 underline"
         >
           View on Solscan
         </a>
@@ -185,7 +185,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
   if (!publicKey) {
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-6 text-center">
-        <p className="text-sm text-neutral-400">
+        <p className="text-sm text-neutral-600">
           Connect a Solana wallet such as Phantom or Solflare. You can pay with SOL, USDC or
           most tokens you hold.
         </p>
@@ -197,7 +197,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
   if (step === "sent" && (status.status === "failed" || status.status === "expired")) {
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-        <p className="font-medium text-red-400">
+        <p className="font-medium text-red-600">
           {status.status === "failed"
             ? "The payment didn't go through. Nothing was taken except a small network fee."
             : "The payment expired before it reached the network. Nothing was taken."}
@@ -208,7 +208,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
             setTx(null);
             if (selected) choose(selected);
           }}
-          className="rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500"
+          className="rounded-full bg-[#0f1712] px-6 py-3 font-semibold text-white hover:bg-black"
         >
           Try again
         </button>
@@ -246,7 +246,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
             setStep("pick");
             setError(null);
           }}
-          className="self-start text-sm text-neutral-400 hover:text-white"
+          className="self-start text-sm text-neutral-600 hover:text-[#0f1712]"
         >
           ← Pick another token
         </button>
@@ -256,8 +256,8 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
           </p>
         ) : (
           <>
-            <div className="rounded-xl border border-neutral-800 bg-black p-4">
-              <p className="text-sm text-neutral-400">You pay</p>
+            <div className="rounded-xl border border-black/10 bg-[#f8f7f3] p-4">
+              <p className="text-sm text-neutral-600">You pay</p>
               <p className="text-2xl font-semibold tabular-nums">
                 {fmtAmount(quote.inAmount, quote.inputDecimals)} {quote.inputSymbol}
               </p>
@@ -269,7 +269,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
                   )}
                 </p>
               )}
-              <p className="mt-3 text-sm text-neutral-400">Merchant receives</p>
+              <p className="mt-3 text-sm text-neutral-600">Merchant receives</p>
               <p className="font-medium tabular-nums">
                 {fmtAmount(quote.usdcAmount, 6)} USDC = {formatNaira(ngn)}
               </p>
@@ -279,7 +279,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
                 We swap a little extra to protect against price moves during the swap. Any USDC
                 left over stays in your wallet.
                 {quote.priceImpactPct > 1 && (
-                  <span className="text-amber-400">
+                  <span className="text-amber-700">
                     {" "}
                     Swapping this much moves its price by about {quote.priceImpactPct.toFixed(1)}%,
                     so you pay a bit more. SOL or USDC will cost less.
@@ -293,14 +293,14 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
             <button
               onClick={pay}
               disabled={step === "signing"}
-              className="rounded-xl bg-emerald-600 py-4 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="rounded-full bg-[#0f1712] py-4 font-semibold text-white hover:bg-black disabled:opacity-50"
             >
               {step === "signing" ? "Approve in your wallet…" : `Pay ${formatNaira(ngn)}`}
             </button>
           </>
         )}
-        {notice && <p className="text-sm text-amber-400">{notice}</p>}
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {notice && <p className="text-sm text-amber-700">{notice}</p>}
+        {error && <p className="text-sm text-red-600">{error}</p>}
       </div>
     );
   }
@@ -312,20 +312,20 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
         <WalletButton />
       </div>
       {IS_DEVNET && (
-        <p className="text-sm text-amber-400">
+        <p className="text-sm text-amber-700">
           Test mode only takes devnet USDC. Get free test USDC at faucet.circle.com (pick
           Solana Devnet) and a little devnet SOL for fees at faucet.solana.com.
         </p>
       )}
-      {error && <p className="text-sm text-red-400">{error}</p>}
-      {tokensError && <p className="text-sm text-red-400">{tokensError}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {tokensError && <p className="text-sm text-red-600">{tokensError}</p>}
       {!tokens && !tokensError && (
         <p className="py-6 text-center text-sm text-neutral-500">Reading your wallet…</p>
       )}
       {tokens?.length === 0 && (
         <p className="py-6 text-center text-sm text-neutral-500">This wallet is empty.</p>
       )}
-      <ul className="flex flex-col divide-y divide-neutral-900">
+      <ul className="flex flex-col divide-y divide-black/5">
         {tokens?.map((t) => {
           // USDC needs no swap, so compare exact amounts; swaps need ~1% headroom.
           const enough =
@@ -344,14 +344,14 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={t.imageUrl} alt="" width={32} height={32} className="rounded-full" />
                 ) : (
-                  <div className="h-8 w-8 rounded-full bg-neutral-800" />
+                  <div className="h-8 w-8 rounded-full bg-black/10" />
                 )}
                 <div className="flex-1">
                   <p className="font-medium">{t.symbol}</p>
                   <p className="text-xs text-neutral-500 tabular-nums">
                     {t.uiAmount.toLocaleString("en-NG", { maximumFractionDigits: 4 })}
                     {t.lowLiquidity && t.valueNgn != null && (
-                      <span className="ml-2 text-amber-400">small market</span>
+                      <span className="ml-2 text-amber-700">small market</span>
                     )}
                   </p>
                 </div>
@@ -374,22 +374,22 @@ function TokenCheckBox({ symbol, check }: { symbol: string; check: TokenCheck })
   const good = check.verdict === "good";
   return (
     <div
-      className={`rounded-xl border p-4 ${good ? "border-emerald-900 bg-emerald-950/30" : "border-amber-900 bg-amber-950/30"}`}
+      className={`rounded-xl border p-4 ${good ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}
     >
-      <p className={`text-sm font-medium ${good ? "text-emerald-400" : "text-amber-400"}`}>
+      <p className={`text-sm font-medium ${good ? "text-emerald-700" : "text-amber-700"}`}>
         {good ? `${symbol} looks fine to pay with` : `Check before paying with ${symbol}`}
       </p>
       <ul className="mt-2 flex flex-col gap-1">
         {check.lines.map((l) => (
-          <li key={l.text} className="flex gap-2 text-xs leading-relaxed text-neutral-400">
-            <span aria-hidden className={l.ok ? "text-emerald-400" : "text-amber-400"}>
+          <li key={l.text} className="flex gap-2 text-xs leading-relaxed text-neutral-600">
+            <span aria-hidden className={l.ok ? "text-emerald-700" : "text-amber-700"}>
               {l.ok ? "✓" : "!"}
             </span>
             {l.text}
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-neutral-600">
+      <p className="mt-2 text-xs text-neutral-500">
         Checked with CoinGecko market data. The merchant always receives USDC.
       </p>
     </div>

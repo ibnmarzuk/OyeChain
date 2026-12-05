@@ -29,8 +29,11 @@ export function ArrowBadge({ small = false }: { small?: boolean }) {
   );
 }
 
-/** Floating pill navigation for the light landing page. */
-export function LandingNav() {
+/**
+ * Floating pill navigation, used on every page. Section links point at the
+ * landing page, so pages other than "/" pass linkPrefix="/".
+ */
+export function LandingNav({ linkPrefix = "" }: { linkPrefix?: string }) {
   return (
     <header className="sticky top-3 z-30 px-3 sm:top-4">
       <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 rounded-full border border-black/5 bg-white/85 pl-4 pr-2 shadow-[0_8px_30px_rgba(15,23,18,0.08)] backdrop-blur">
@@ -43,7 +46,7 @@ export function LandingNav() {
           className="hidden items-center gap-6 text-sm text-neutral-500 md:flex"
         >
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="hover:text-[#0f1712]">
+            <a key={l.href} href={linkPrefix + l.href} className="hover:text-[#0f1712]">
               {l.label}
             </a>
           ))}
@@ -79,7 +82,7 @@ export function LandingNav() {
               {LINKS.map((l) => (
                 <a
                   key={l.href}
-                  href={l.href}
+                  href={linkPrefix + l.href}
                   className="rounded-xl px-3 py-2 text-neutral-700 hover:bg-neutral-100"
                 >
                   {l.label}

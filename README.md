@@ -8,9 +8,15 @@ A merchant makes a payment link in naira, say ₦5,000 for jollof rice. The cust
 
 Price data by [CoinGecko](https://www.coingecko.com/en/api). Built for the CoinGecko API hackathon on Solana, Consumer Apps track. Built from scratch during the hackathon: the first commit is 4 Dec 2026.
 
+![OyeChain landing page: "Price it in naira. Get paid in crypto." next to a phone showing the payment screen](docs/screenshots/hero.jpg)
+
 | Landing page | Create a link | Merchant QR | Customer pays |
 |---|---|---|---|
 | ![Landing page](docs/screenshots/landing.png) | ![Create a payment link in naira](docs/screenshots/create-link.png) | ![Merchant page with QR code](docs/screenshots/merchant-qr.png) | ![Customer payment page](docs/screenshots/customer-pay.png) |
+
+## Design
+
+A light, phone-first design used on every screen: a floating pill menu, one dark "Create a payment link" button, and a hero that shows the real payment screen on a phone drawn in CSS. Tokens appear with their official logos (SOL, USDC, USDT, BONK, JUP, WIF, JTO, PYTH, BTC, ETH), stored in [`public/tokens`](public/tokens) and sourced from the [Trust Wallet assets](https://github.com/trustwallet/assets) repository. Icons are inline SVG, with no emoji. Scrolling strips respect the reduced-motion setting.
 
 ## Who it's for
 
@@ -53,7 +59,7 @@ All CoinGecko calls run on the server, so the key never reaches the browser. Eve
 
 - **Wallets:** customers connect Phantom, Solflare or any Solana wallet-adapter wallet. OyeChain reads their SOL, SPL and Token-2022 balances from Solana RPC.
 - **One atomic transaction per payment:** a Jupiter swap into the customer's own USDC account, then an exact SPL `transferChecked` of USDC to the merchant. If the swap comes up short, the transfer fails and the whole transaction reverts, so the merchant is never underpaid.
-- **Solana Pay:** each payment carries a unique reference key. The merchant page shows two QR codes: a Solana Pay transaction request (`solana:https://…/api/pay/transaction?d=…`) for wallet scanners in Phantom, Solflare and others, which pays with USDC or falls back to SOL, and a plain page link for phone cameras, where the customer can pick any token.
+- **Solana Pay:** each payment carries a unique reference key. The merchant page shows two QR codes: a Solana Pay transfer request (`solana:<merchant>?amount=…&spl-token=<USDC>&reference=…`) that the scanners in Phantom, Solflare and other wallets accept, which pays in USDC, and a plain page link for phone cameras, where the customer can pick any token.
 - **Verification onchain:** the merchant page finds the payment by its reference key and checks the amount, mint and recipient against its own copy of the link before it turns green.
 - **Safety:** every transaction is simulated on the server before the wallet is asked to sign, and fits Solana's 1,232-byte limit by asking Jupiter for smaller routes when needed.
 - **Free test mode:** a devnet build that uses Circle's devnet USDC. See below.

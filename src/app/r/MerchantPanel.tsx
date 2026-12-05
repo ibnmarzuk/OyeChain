@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { usePaymentStatus } from "@/components/usePaymentStatus";
 import { explorerTxUrl } from "@/lib/solana/constants";
+import { Mini } from "@/components/Icons";
 
 export function MerchantPanel({
   d,
@@ -51,8 +52,8 @@ export function MerchantPanel({
   if (status.status === "paid") {
     return (
       <div className="flex flex-col items-center gap-3 px-5 pb-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-3xl text-white">
-          ✓
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white">
+          <Mini.tick size={30} />
         </div>
         <p className="text-xl font-semibold">Paid</p>
         <a

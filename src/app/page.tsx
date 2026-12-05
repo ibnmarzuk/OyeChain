@@ -6,7 +6,8 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { getNairaQuotes, type NairaQuote } from "@/lib/coingecko";
 import { formatNaira, formatPercent } from "@/lib/format";
 import { BOARD_TOKENS } from "@/lib/tokens";
-import { Icon } from "@/components/Icons";
+import { Icon, Mini } from "@/components/Icons";
+import { TokenLogo } from "@/components/TokenLogo";
 import { Logo } from "@/components/Logo";
 
 // ---------- Live prices (compact) ----------
@@ -44,8 +45,11 @@ async function PriceGrid() {
               key={t.id}
               className="rounded-2xl border border-black/5 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,18,0.04)]"
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="font-semibold">{t.symbol}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-2 font-semibold">
+                  <TokenLogo symbol={t.symbol} size={24} />
+                  {t.symbol}
+                </p>
                 {change != null && (
                   <span
                     className={`text-xs tabular-nums ${change >= 0 ? "text-emerald-600" : "text-red-500"}`}
@@ -230,29 +234,12 @@ function PrimaryButton({ children }: { children: ReactNode }) {
   );
 }
 
-const TOKENS = [
-  { sym: "SOL", color: "bg-violet-600" },
-  { sym: "BONK", color: "bg-orange-500" },
-  { sym: "JUP", color: "bg-teal-500" },
-  { sym: "WIF", color: "bg-amber-700" },
-];
+const TOKENS = ["SOL", "BONK", "JUP", "WIF"];
 
-function TokenDot({
-  sym,
-  color,
-  size = "h-10 w-10 text-sm",
-  ring = "ring-white",
-}: {
-  sym: string;
-  color: string;
-  size?: string;
-  ring?: string;
-}) {
+function TokenDot({ sym, size = 40 }: { sym: string; size?: number }) {
   return (
-    <span
-      className={`flex items-center justify-center rounded-full font-bold text-white shadow-md ring-4 ${ring} ${color} ${size}`}
-    >
-      {sym[0]}
+    <span className="rounded-full bg-white p-0.5 shadow-md ring-2 ring-white">
+      <TokenLogo symbol={sym} size={size} />
     </span>
   );
 }
@@ -266,7 +253,7 @@ function StatusCard({
   highlight = false,
 }: {
   icon: ReactNode;
-  title: string;
+  title: ReactNode;
   sub: string;
   className: string;
   highlight?: boolean;
@@ -281,7 +268,7 @@ function StatusCard({
         {icon}
       </span>
       <div className="leading-tight">
-        <p className="whitespace-nowrap text-xs font-semibold text-[#0f1712] sm:text-sm">
+        <p className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#0f1712] sm:text-sm">
           {title}
         </p>
         <p className="whitespace-nowrap text-[11px] text-neutral-500 sm:text-xs">{sub}</p>
@@ -293,9 +280,9 @@ function StatusCard({
 /** The customer's payment screen, drawn after the real /pay page. Not live data. */
 function PhoneScreen() {
   const rows = [
-    { sym: "SOL", note: "Easy to swap", value: "₦41,300", ok: true, color: "bg-violet-600" },
-    { sym: "BONK", note: "Easy to swap", value: "₦12,800", ok: true, color: "bg-orange-500" },
-    { sym: "USDC", note: "Not enough", value: "₦2,700", ok: false, color: "bg-blue-600" },
+    { sym: "SOL", note: "Easy to swap", value: "₦41,300", ok: true },
+    { sym: "BONK", note: "Easy to swap", value: "₦12,800", ok: true },
+    { sym: "USDC", note: "Not enough", value: "₦2,700", ok: false },
   ];
   return (
     <div className="relative z-10 w-[230px] rounded-[2.6rem] bg-[#1b1f1d] p-[7px] shadow-[0_30px_80px_rgba(15,23,18,0.35)] sm:w-[260px]">
@@ -322,11 +309,11 @@ function PhoneScreen() {
               className={`flex items-center justify-between py-1.5 ${r.ok ? "" : "opacity-40"}`}
             >
               <div className="flex items-center gap-2">
-                <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white ${r.color} ${r.sym === "SOL" ? "ring-2 ring-emerald-400 ring-offset-1 ring-offset-black" : ""}`}
-                >
-                  {r.sym[0]}
-                </span>
+                <TokenLogo
+                  symbol={r.sym}
+                  size={24}
+                  className={r.sym === "SOL" ? "ring-2 ring-emerald-400 ring-offset-1 ring-offset-black" : ""}
+                />
                 <div className="leading-tight">
                   <p className="text-[11px] font-medium">{r.sym}</p>
                   <p className="text-[9px] text-neutral-500">{r.note}</p>
@@ -337,7 +324,9 @@ function PhoneScreen() {
           ))}
         </ul>
         <div className="mt-2 rounded-lg border border-emerald-900 bg-emerald-950/50 px-2 py-1.5 text-[10px] text-emerald-300">
-          ✓ SOL looks fine to pay with
+          <span className="flex items-center gap-1">
+            <Mini.tick size={11} /> SOL looks fine to pay with
+          </span>
         </div>
         <div className="mt-2 rounded-xl bg-emerald-600 py-2 text-center text-xs font-semibold text-white">
           Pay ₦5,000
@@ -400,25 +389,31 @@ function HeroVisual() {
       </div>
 
       <StatusCard
-        icon="₦"
+        icon={<Mini.link size={15} />}
         title="Link sent"
         sub="₦5,000 · Jollof rice x2"
         className="left-0 top-4 sm:-left-6 sm:top-10"
       />
       <StatusCard
-        icon="⇄"
-        title="Swapped BONK → USDC"
+        icon={<Mini.swap size={15} />}
+        title={
+          <>
+            <TokenLogo symbol="BONK" size={16} /> BONK
+            <Mini.arrowRight size={13} className="text-neutral-400" />
+            <TokenLogo symbol="USDC" size={16} /> USDC
+          </>
+        }
         sub="In the same payment"
         className="hidden sm:-right-10 sm:top-[36%] sm:flex"
       />
       <StatusCard
-        icon="✓"
+        icon={<Mini.shield size={15} />}
         title="Token checked"
         sub="With CoinGecko data"
         className="bottom-[30%] left-0 hidden sm:flex sm:-left-12"
       />
       <StatusCard
-        icon="✓"
+        icon={<Mini.tick size={15} />}
         title="Paid"
         sub="+3.68 USDC in your wallet"
         highlight
@@ -428,54 +423,68 @@ function HeroVisual() {
   );
 }
 
-const CHIPS_A = [
-  "Logo design", "₦45,000", "Jollof tray", "₦18,500", "Ankara dress", "₦32,000",
-  "Wedding shoot", "₦250,000", "Maths lessons", "₦15,000", "Phone repair", "₦9,000",
+type Job = [job: string, price: string, token: string];
+
+const JOBS_A: Job[] = [
+  ["Logo design", "₦45,000", "BONK"],
+  ["Jollof tray", "₦18,500", "SOL"],
+  ["Ankara dress", "₦32,000", "USDT"],
+  ["Wedding shoot", "₦250,000", "JUP"],
+  ["Maths lessons", "₦15,000", "WIF"],
+  ["Phone repair", "₦9,000", "USDC"],
 ];
-const CHIPS_B = [
-  "Shoutout", "₦20,000", "Hair braiding", "₦12,000", "Event ticket", "₦7,500",
-  "Website", "₦350,000", "Rent share", "₦120,000", "Voice-over", "₦40,000",
+const JOBS_B: Job[] = [
+  ["Shoutout", "₦20,000", "WIF"],
+  ["Hair braiding", "₦12,000", "SOL"],
+  ["Event ticket", "₦7,500", "BONK"],
+  ["Website", "₦350,000", "JUP"],
+  ["Rent share", "₦120,000", "USDC"],
+  ["Voice-over", "₦40,000", "JTO"],
 ];
 
-function ChipRow({ chips, reverse = false }: { chips: string[]; reverse?: boolean }) {
-  const all = [...chips, ...chips];
+function JobRow({ jobs, reverse = false }: { jobs: Job[]; reverse?: boolean }) {
+  const all = [...jobs, ...jobs];
   return (
     <div className="flex overflow-hidden">
       <ul className={`flex shrink-0 gap-3 pr-3 ${reverse ? "marquee-reverse" : "marquee"}`}>
-        {all.map((c, k) => {
-          const price = c.startsWith("₦");
-          return (
-            <li
-              key={k}
-              className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm sm:text-base ${price ? "bg-[#0f1712] font-mono text-emerald-300" : "border border-black/10 bg-white text-neutral-700"}`}
-            >
-              {c}
-            </li>
-          );
-        })}
+        {all.map(([job, price, token], k) => (
+          <li
+            key={k}
+            className="flex items-center gap-3 whitespace-nowrap rounded-full border border-black/5 bg-white py-1.5 pl-5 pr-1.5 shadow-[0_1px_2px_rgba(15,23,18,0.05)]"
+          >
+            <span className="text-sm text-neutral-700 sm:text-base">{job}</span>
+            <span className="font-mono text-sm font-semibold text-[#0f1712] sm:text-base">
+              {price}
+            </span>
+            <span className="flex items-center gap-1.5 rounded-full bg-[#f4f3ee] py-1 pl-1 pr-3 text-xs text-neutral-600">
+              <TokenLogo symbol={token} size={22} />
+              paid in {token}
+            </span>
+          </li>
+        ))}
       </ul>
     </div>
   );
 }
 
-/** Scrolling strip of naira jobs and prices, with the problem in one line. */
-function PainStrip() {
+/** Real naira jobs, each paid with a different coin: the promise in one strip. */
+function JobStrip() {
   return (
-    <section aria-labelledby="pain-title" className="relative py-6">
+    <section aria-labelledby="jobs-title" className="pb-8 pt-4 sm:pb-10 sm:pt-2">
+      <h2
+        id="jobs-title"
+        className="mx-auto max-w-4xl px-4 text-center text-3xl tracking-tight sm:text-4xl"
+      >
+        <span className="font-light">Any job. Any naira price.</span>
+        <br />
+        <span className="font-bold">Paid with any coin.</span>
+      </h2>
       <div
         aria-hidden="true"
-        className="flex flex-col gap-3 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]"
+        className="mt-6 flex flex-col gap-3 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)] sm:mt-8"
       >
-        <ChipRow chips={CHIPS_A} />
-        <ChipRow chips={CHIPS_B} reverse />
-      </div>
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
-        <h2
-          id="pain-title"
-          className="rounded-full bg-[#0f1712] px-6 py-3 text-center text-lg font-semibold tracking-tight text-white shadow-2xl sm:px-8 sm:py-4 sm:text-3xl"
-        >
-          Wrong coin. Wrong rate. <span className="text-emerald-400">Lost sale.</span>
-        </h2>
+        <JobRow jobs={JOBS_A} />
+        <JobRow jobs={JOBS_B} reverse />
       </div>
     </section>
   );
@@ -492,7 +501,7 @@ function FlowDiagram() {
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="flex -space-x-3">
           {TOKENS.map((t) => (
-            <TokenDot key={t.sym} {...t} />
+            <TokenDot key={t} sym={t} />
           ))}
         </div>
         <p className="font-semibold">Any token they hold</p>
@@ -513,7 +522,7 @@ function FlowDiagram() {
       </div>
       <span className="mx-auto rotate-90 text-neutral-400 md:rotate-0">{Icon.arrow}</span>
       <div className="flex flex-col items-center gap-3 text-center">
-        <TokenDot sym="$" color="bg-blue-600" size="h-12 w-12 text-lg" />
+        <TokenDot sym="USDC" size={48} />
         <p className="font-semibold">₦5,000 in your wallet</p>
         <p className="text-sm text-neutral-500">As digital dollars (USDC)</p>
       </div>
@@ -549,12 +558,12 @@ function StepVisual({ step }: { step: number }) {
       <div aria-hidden="true" className={frame}>
         <div className="flex items-center gap-2">
           {TOKENS.map((t, k) => (
-            <span
-              key={t.sym}
-              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white ${t.color} ${k === 0 ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#0f1712]" : "opacity-60"}`}
-            >
-              {t.sym[0]}
-            </span>
+            <TokenLogo
+              key={t}
+              symbol={t}
+              size={32}
+              className={k === 0 ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#0f1712]" : "opacity-60"}
+            />
           ))}
         </div>
         <div className="rounded-lg bg-emerald-600 py-1.5 text-center text-sm font-semibold text-white">
@@ -566,7 +575,7 @@ function StepVisual({ step }: { step: number }) {
   return (
     <div aria-hidden="true" className={`${frame} items-center`}>
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-600 text-lg text-white">
-        ✓
+        <Mini.tick size={20} />
       </span>
       <p className="text-sm font-semibold text-emerald-300">Paid · +3.68 USDC</p>
     </div>
@@ -624,10 +633,10 @@ export default function Home() {
           </div>
         </section>
 
-        <PainStrip />
+        <JobStrip />
 
         {/* Problem */}
-        <section className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-2 md:items-center">
+        <section className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:items-center">
           <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Your customer has crypto.{" "}
             <span className="font-light text-neutral-500">Just not the one you asked for.</span>
@@ -681,7 +690,7 @@ export default function Home() {
                   <p className="mt-2 flex-1 text-neutral-600">{a.body}</p>
                   <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-emerald-700">
                     Create your link
-                    <span className="transition group-hover:translate-x-1">→</span>
+                    <Mini.arrowRight size={15} className="transition group-hover:translate-x-1" />
                   </span>
                 </Link>
               </li>
@@ -736,7 +745,7 @@ export default function Home() {
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
                   {f.q}
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f4f3ee] text-lg text-neutral-600 transition group-open:rotate-45">
-                    +
+                    <Mini.plus size={14} />
                   </span>
                 </summary>
                 <p className="mt-3 text-neutral-600">{f.a}</p>

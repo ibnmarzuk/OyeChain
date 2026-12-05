@@ -9,6 +9,8 @@ import type { WalletToken } from "@/app/api/wallet/[address]/tokens/route";
 import { formatNaira } from "@/lib/format";
 import { explorerTxUrl, IS_DEVNET, USDC_MINT } from "@/lib/solana/constants";
 import type { TokenCheck } from "@/lib/token-check";
+import { Mini } from "@/components/Icons";
+import { TokenLogo } from "@/components/TokenLogo";
 
 type Quote = {
   inputSymbol: string;
@@ -165,8 +167,8 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
   if (status.status === "paid") {
     return (
       <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-3xl text-white">
-          ✓
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white">
+          <Mini.tick size={30} />
         </div>
         <p className="text-xl font-semibold">Payment complete</p>
         <p className="text-sm text-neutral-600">The merchant has received {formatNaira(ngn)} in USDC.</p>
@@ -246,13 +248,13 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
             setStep("pick");
             setError(null);
           }}
-          className="self-start text-sm text-neutral-600 hover:text-[#0f1712]"
+          className="inline-flex items-center gap-1.5 self-start text-sm text-neutral-600 hover:text-[#0f1712]"
         >
-          ← Pick another token
+          <Mini.arrowLeft size={15} /> Pick another token
         </button>
         {step === "quoting" || !quote ? (
           <p className="py-6 text-center text-sm text-neutral-500">
-            Finding the best {selected.symbol} → USDC price…
+            Finding the best {selected.symbol} to USDC price…
           </p>
         ) : (
           <>
@@ -344,7 +346,7 @@ export function PayFlow({ d, ngn, usdc }: { d: string; ngn: number; usdc: string
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={t.imageUrl} alt="" width={32} height={32} className="rounded-full" />
                 ) : (
-                  <div className="h-8 w-8 rounded-full bg-black/10" />
+                  <TokenLogo symbol={t.symbol} size={32} />
                 )}
                 <div className="flex-1">
                   <p className="font-medium">{t.symbol}</p>
@@ -382,8 +384,8 @@ function TokenCheckBox({ symbol, check }: { symbol: string; check: TokenCheck })
       <ul className="mt-2 flex flex-col gap-1">
         {check.lines.map((l) => (
           <li key={l.text} className="flex gap-2 text-xs leading-relaxed text-neutral-600">
-            <span aria-hidden className={l.ok ? "text-emerald-700" : "text-amber-700"}>
-              {l.ok ? "✓" : "!"}
+            <span aria-hidden className={`mt-0.5 ${l.ok ? "text-emerald-700" : "text-amber-700"}`}>
+              {l.ok ? <Mini.tick size={14} /> : <Mini.alert size={14} />}
             </span>
             {l.text}
           </li>

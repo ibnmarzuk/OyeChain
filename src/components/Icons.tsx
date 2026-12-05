@@ -81,3 +81,80 @@ export const Icon = {
     </Svg>
   ),
 };
+
+// Small inline glyphs (tick, swap, plus...) used in place of text symbols.
+function Glyph({
+  size = 16,
+  strokeWidth = 2.2,
+  className,
+  children,
+}: {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {children}
+    </svg>
+  );
+}
+
+type GlyphProps = { size?: number; className?: string };
+
+export const Mini = {
+  tick: (p: GlyphProps) => (
+    <Glyph {...p} strokeWidth={2.6}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Glyph>
+  ),
+  swap: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" />
+    </Glyph>
+  ),
+  plus: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M12 5v14M5 12h14" />
+    </Glyph>
+  ),
+  alert: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M12 7v6M12 17h.01" />
+    </Glyph>
+  ),
+  arrowRight: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </Glyph>
+  ),
+  arrowLeft: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </Glyph>
+  ),
+  link: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </Glyph>
+  ),
+  shield: (p: GlyphProps) => (
+    <Glyph {...p}>
+      <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
+      <path d="m9 12 2 2 4-4" />
+    </Glyph>
+  ),
+};
